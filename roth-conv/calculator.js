@@ -235,6 +235,14 @@ function getNetInvestmentIncome(age, retirementAge, investmentIncome, retirement
 function getRothFormData() {
   const el = id => document.getElementById(id);
   return {
+    earnedIncome: el('earnedIncome')?.value,
+    annualPreTaxContribution: el('annualPreTaxContribution')?.value,
+    socialSecurityClaimingAge: el('socialSecurityClaimingAge')?.value,
+    spouseClaimingAge: el('spouseClaimingAge')?.value,
+    modelLongevity: el('modelLongevity')?.checked,
+    conversionStrategy: el('conversionStrategy')?.value,
+    conversionStartAge: el('conversionStartAge')?.value,
+    conversionEndAge: el('conversionEndAge')?.value,
     currentAge: el('currentAge')?.value,
     spouseAge: el('spouseAge')?.value,
     retirementAge: el('retirementAge')?.value,
@@ -591,7 +599,9 @@ function runRothAnalysis(data) {
 
 function calculate() {
     const formData = getRothFormData();
-    const result = runRothAnalysis(formData);
+    let result;
+    try { result = runRothAnalysis(formData); }
+    catch (e) { alert(e.message); return; }
     displayResults(result);
     window.lastRothResult = result;
 }
@@ -669,12 +679,15 @@ function displayResults(data) {
         </div>
 
         <div class="info-box" style="margin-bottom:25px;">
-            <h3>Ending After-Tax Wealth</h3>
+            <h3>Tax-Adjusted Ending Portfolio Value</h3>
+            <table class="data-table"><thead><tr><th>Account</th><th>No Conversion</th><th>Selected Strategy</th></tr></thead><tbody>
+            ${[['Traditional IRA (after-tax equivalent)','finalTraditionalAfterTax'],['Roth IRA (tax-free)','finalRothBalance'],['Taxable Account','finalTaxableBalance']].map(([label,key])=>`<tr><td>${label}</td><td>$${Math.round(data.withoutConversion[key]).toLocaleString()}</td><td>$${Math.round(data.withConversion[key]).toLocaleString()}</td></tr>`).join('')}
+            </tbody></table>
             <p>Unfunded spending / unpaid taxes: no conversion $${Math.round(data.withoutConversion.totalSpendingShortfall).toLocaleString()} / $${Math.round(data.withoutConversion.totalTaxShortfall).toLocaleString()}; with conversion $${Math.round(data.withConversion.totalSpendingShortfall).toLocaleString()} / $${Math.round(data.withConversion.totalTaxShortfall).toLocaleString()}. Tax savings and ending wealth alone do not establish that spending was funded. Unpaid taxes are not deducted from the estate estimate.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;">
                 <div><strong>No Conversion:</strong><br>$${data.withoutConversion.finalAfterTaxEstate.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
                 <div><strong>With Conversion:</strong><br>$${data.withConversion.finalAfterTaxEstate.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
-                <div><strong>Difference:</strong><br>$${(data.withConversion.finalAfterTaxEstate-data.withoutConversion.finalAfterTaxEstate).toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+                <div><strong>Net Tax-Adjusted Wealth Delta:</strong><br>$${(data.withConversion.finalAfterTaxEstate-data.withoutConversion.finalAfterTaxEstate).toLocaleString(undefined,{maximumFractionDigits:0})}</div>
             </div>
             <p style="margin:10px 0 0;font-size:13px;color:#4b5563;">Estimate includes taxable brokerage and Roth balances at full value and discounts the remaining traditional balance at the final modeled marginal rate.</p>
         </div>
@@ -793,7 +806,7 @@ function displayResults(data) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
                 <div>
                     <strong>Conversion Amount:</strong><br>
-                    $${data.conversionAmount.toLocaleString()}
+                    $${Math.round(data.withConversion.yearlyData[0].conversion).toLocaleString()}
                 </div>
                 <div>
                     <strong>Tax Cost:</strong><br>
@@ -843,7 +856,7 @@ function displayResults(data) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
                 <div>
                     <strong>Total to Convert:</strong><br>
-                    $${(data.conversionAmount * data.conversionYears).toLocaleString()}
+                    $${data.totalConverted.toLocaleString(undefined,{maximumFractionDigits:0})}
                 </div>
                 <div>
                     <strong>Conversion Period:</strong><br>
@@ -879,7 +892,7 @@ function displayResults(data) {
                             <th>Funded Spending</th><th>Requested Spending</th><th>Spending Shortfall</th><th>Unpaid Tax</th>
                             <th>Traditional IRA</th>
                             <th>Roth IRA</th>
-                            <th>Taxable</th>
+                            <th>Taxable</th><th>Tax Paid</th><th>Funding Source</th><th>Net Tax-Adjusted Wealth</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -912,7 +925,7 @@ function displayResults(data) {
                             <th>Funded Spending</th><th>Requested Spending</th><th>Spending Shortfall</th><th>Unpaid Tax</th>
                             <th>Traditional IRA</th>
                             <th>Roth IRA</th>
-                            <th>Taxable</th>
+                            <th>Taxable</th><th>Tax Paid</th><th>Funding Source</th><th>Net Tax-Adjusted Wealth</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -992,6 +1005,7 @@ function generateTableRows(yearlyData, includeDiscounted, includeIrmaa, includeN
             <td>$${row.traditionalBalance.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
             <td>$${row.rothBalance.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
             <td>$${(row.taxableBalance || 0).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+            <td>$${Math.round(row.taxesPaid).toLocaleString()}</td><td>${escapeHtml(row.fundingSource)}</td><td>$${Math.round(row.netTaxAdjustedWealth).toLocaleString()}</td>
         </tr>
     `).join('');
 }
@@ -1191,6 +1205,9 @@ function createAccountBalanceChart(data) {
         data: {
             labels: ages,
             datasets: [
+                {label:'Tax-Adjusted Wealth (Selected Strategy)',data:data.withConversion.yearlyData.map(r=>r.netTaxAdjustedWealth),borderColor:'#111827',fill:false},
+                {label:'Tax-Adjusted Wealth (No Conversion)',data:data.withoutConversion.yearlyData.map(r=>r.netTaxAdjustedWealth),borderColor:'#6b7280',borderDash:[5,5],fill:false},
+                {label:'Taxable Account (Selected Strategy)',data:data.withConversion.yearlyData.map(r=>r.taxableBalance),borderColor:'#0891b2',fill:false},
                 {
                     label: 'Traditional IRA (With Conversion)',
                     data: traditionalBalances,
@@ -1342,6 +1359,20 @@ document.addEventListener('DOMContentLoaded', function() {
         withdrawalRateEl.required = false;
     }
 
+    const strategyEl=document.getElementById('conversionStrategy');
+    const syncStrategy=()=>{document.getElementById('conversionAmount').disabled=strategyEl.value==='bracket';};
+    strategyEl.addEventListener('change',syncStrategy);
+    syncStrategy();
+    for(const [id,rate,working] of [['presetWorking',24,true],['presetRetired',22,false]]){
+      document.getElementById(id).addEventListener('click',()=>{
+        const age=Number(currentAgeEl.value), retirement=Number(retirementAgeEl.value||age);
+        strategyEl.value='bracket';document.getElementById('targetMarginalRate').value=String(rate);
+        document.getElementById('conversionStartAge').value=working?age:Math.max(age,retirement);
+        const end=document.getElementById('conversionEndAge');
+        if(!end.value)end.value=Math.max(74,Number(document.getElementById('conversionStartAge').value));
+        syncStrategy();form.requestSubmit();
+      });
+    }
     updateIncomeCopy();
     updateSpouseAgeVisibility();
     updateWithdrawalModeVisibility();
@@ -1402,7 +1433,7 @@ function explainResults() {
     }
     const fmt = (n) => '$' + (n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
     let summary = 'Roth Conversion Analysis.\n\n';
-    summary += 'Converting $' + r.conversionAmount.toLocaleString() + ' per year for ' + r.conversionYears + ' years (ages ' + r.conversionStartAge + ' to ' + r.conversionEndAge + '). ';
+    summary += 'Converting a total of $' + Math.round(r.totalConverted).toLocaleString() + ' using ' + r.conversionStrategy + ' strategy (ages ' + r.conversionStartAge + ' to ' + r.conversionEndAge + '). ';
     summary += 'Current taxable income: ' + fmt(r.taxableIncome) + '. ';
     summary += 'Current marginal tax rate: ' + (r.currentMarginalRate * 100).toFixed(0) + '%. ';
     summary += 'Marginal rate with conversion: ' + (r.marginalRateWithConversion * 100).toFixed(0) + '%.\n\n';
@@ -1538,6 +1569,7 @@ function loadScenario() {
             const index = parseInt(choice) - 1;
             if (index >= 0 && index < data.scenarios.length) {
                 const scenario = data.scenarios[index];
+                document.getElementById('rothForm').reset();
                 Object.keys(scenario.data).forEach(key => {
                     const input = document.getElementById(key);
                     if (!input) return;
@@ -1547,6 +1579,14 @@ function loadScenario() {
                         input.value = scenario.data[key];
                     }
                 });
+                if(scenario.data.otherOrdinaryIncome==null && scenario.data.socialSecuritySelf==null){
+                    // Migrate the original gross-income fields into distinct working and ongoing income.
+                    const retired=Number(scenario.data.retirementAge||scenario.data.currentAge)<=Number(scenario.data.currentAge);
+                    const ongoing=Number(scenario.data.retirementIncome ?? scenario.data.currentIncome ?? 0);
+                    document.getElementById('otherOrdinaryIncome').value=retired?Number(scenario.data.currentIncome||ongoing):ongoing;
+                    document.getElementById('earnedIncome').value=retired?0:Math.max(0,Number(scenario.data.currentIncome||0)-ongoing);
+                }
+                for(const id of ['conversionStrategy','filingStatus','withdrawalMode'])document.getElementById(id).dispatchEvent(new Event('change'));
                 alert('Scenario loaded! Click Calculate to see results.');
             }
         }
@@ -1596,18 +1636,18 @@ function showRothComparison(name1, name2, result1, result2, data1, data2) {
                 <div>
                     <h3 style="color: #667eea;">${name1}</h3>
                     <div style="font-size: 0.9em; color: #666;">
-                        Age: ${d1.currentAge || '-'} | Traditional: $${(parseFloat(d1.traditionalIRA) || 0).toLocaleString()} | Conversion: $${(parseFloat(d1.conversionAmount) || 0).toLocaleString()}/yr
+                        Age: ${d1.currentAge || '-'} | Traditional: $${(parseFloat(d1.traditionalIRA) || 0).toLocaleString()} | Conversion: $${Math.round(result1.totalConverted).toLocaleString()} total
                     </div>
                     <div style="margin-top: 8px;"><strong>Lifetime tax (with conversion):</strong> $${result1.withConversion.totalTaxesPaid.toLocaleString(undefined, {maximumFractionDigits: 0})}</div>
-                    <div><strong>Tax savings vs no conversion:</strong> $${result1.taxSavings.toLocaleString(undefined, {maximumFractionDigits: 0})}</div>
+                    <div><strong>Tax savings vs no conversion:</strong> $${result1.taxSavings.toLocaleString(undefined, {maximumFractionDigits: 0})}</div><div><strong>Ending tax-adjusted wealth:</strong> $${Math.round(result1.withConversion.finalAfterTaxEstate).toLocaleString()}</div>
                 </div>
                 <div>
                     <h3 style="color: #e53e3e;">${name2}</h3>
                     <div style="font-size: 0.9em; color: #666;">
-                        Age: ${d2.currentAge || '-'} | Traditional: $${(parseFloat(d2.traditionalIRA) || 0).toLocaleString()} | Conversion: $${(parseFloat(d2.conversionAmount) || 0).toLocaleString()}/yr
+                        Age: ${d2.currentAge || '-'} | Traditional: $${(parseFloat(d2.traditionalIRA) || 0).toLocaleString()} | Conversion: $${Math.round(result2.totalConverted).toLocaleString()} total
                     </div>
                     <div style="margin-top: 8px;"><strong>Lifetime tax (with conversion):</strong> $${result2.withConversion.totalTaxesPaid.toLocaleString(undefined, {maximumFractionDigits: 0})}</div>
-                    <div><strong>Tax savings vs no conversion:</strong> $${result2.taxSavings.toLocaleString(undefined, {maximumFractionDigits: 0})}</div>
+                    <div><strong>Tax savings vs no conversion:</strong> $${result2.taxSavings.toLocaleString(undefined, {maximumFractionDigits: 0})}</div><div><strong>Ending tax-adjusted wealth:</strong> $${Math.round(result2.withConversion.finalAfterTaxEstate).toLocaleString()}</div>
                 </div>
             </div>
             <table style="width: 100%; border-collapse: collapse;">
@@ -1639,7 +1679,7 @@ function downloadPDF() {
         return;
     }
     const payload = {
-        ...getRothFormData(),
+        ...res,
         withConversion: res.withConversion,
         withoutConversion: res.withoutConversion,
         conversionAmount: res.conversionAmount,

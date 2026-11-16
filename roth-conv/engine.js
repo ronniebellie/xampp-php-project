@@ -119,11 +119,18 @@
     const socialSecuritySelf = num(data.socialSecuritySelf, 0), socialSecuritySpouse = num(data.socialSecuritySpouse, 0);
     const hasNewIncome = data.socialSecuritySelf != null || data.socialSecuritySpouse != null || data.otherOrdinaryIncome != null;
     return {
-      currentAge, spouseAge, retirementAge:num(data.retirementAge, currentAge), lifeExpectancy:num(data.lifeExpectancy, 90),
+      currentAge, spouseAge, retirementAge:data.retirementAge === '' ? currentAge : num(data.retirementAge, currentAge), lifeExpectancy:num(data.lifeExpectancy, 90),
       survivorLifeExpectancy:num(data.survivorLifeExpectancy, 95), deathAge:num(data.deathAge, 0), filingStatus:data.filingStatus || 'married',
       traditionalIRA:num(data.traditionalIRA), rothIRA:num(data.rothIRA), taxableAccount:num(data.taxableAccount), taxableCostBasis:num(data.taxableCostBasis),
       socialSecuritySelf, socialSecuritySpouse,
-      otherOrdinaryIncome:hasNewIncome ? num(data.otherOrdinaryIncome) : num(data.currentIncome),
+      earnedIncome:num(data.earnedIncome), annualPreTaxContribution:num(data.annualPreTaxContribution),
+      socialSecurityClaimingAge:num(data.socialSecurityClaimingAge,62), spouseClaimingAge:num(data.spouseClaimingAge,62),
+      modelLongevity:bool(data.modelLongevity),
+      conversionStrategy:data.conversionStrategy || 'fixed',
+      conversionStartAge:data.conversionStartAge === '' ? currentAge : num(data.conversionStartAge,currentAge),
+      conversionEndAge:data.conversionEndAge === '' || data.conversionEndAge == null ? ((data.conversionStartAge === '' ? currentAge : num(data.conversionStartAge,currentAge))+num(data.conversionYears,1)-1) : num(data.conversionEndAge),
+      otherOrdinaryIncome:hasNewIncome ? num(data.otherOrdinaryIncome) : 0,
+      legacyIncome:!hasNewIncome, legacyCurrentIncome:num(data.currentIncome), legacyRetirementIncome:num(data.retirementIncome,num(data.currentIncome)),
       survivorIncomePercent:num(data.survivorIncomePercent, 100)/100, survivorSpendingPercent:num(data.survivorSpendingPercent, 75)/100,
       annualOrdinaryInvestmentIncome:num(data.annualOrdinaryInvestmentIncome, num(data.investmentIncome)),
       annualLongTermGains:num(data.annualLongTermGains), taxExemptInterest:num(data.taxExemptInterest),
@@ -162,40 +169,66 @@
     if (!Number.isInteger(c.currentAge) || c.currentAge < 0 || (c.spouseAge != null && (!Number.isInteger(c.spouseAge) || c.spouseAge < 0))) throw new RangeError('RMD owner ages must be nonnegative integers.');
     const yearsPrimary=c.lifeExpectancy-c.currentAge;
     const yearsSurvivor=c.spouseAge==null ? yearsPrimary : c.survivorLifeExpectancy-c.spouseAge;
-    const horizon=Math.max(0,c.deathAge>0 ? Math.max(c.deathAge-c.currentAge,yearsSurvivor) : yearsPrimary);
+    const joint=c.filingStatus==='married' && c.spouseAge!=null;
+    const primaryDeath=c.deathAge>0?c.deathAge-c.currentAge:yearsPrimary;
+    const horizon=Math.max(0,c.modelLongevity && joint ? Math.max(primaryDeath,yearsSurvivor) : c.deathAge>0 ? Math.max(c.deathAge-c.currentAge,yearsSurvivor) : yearsPrimary);
     const magiHistory={}, statusHistory={}, rows=[];
     let totalTaxesPaid=0,totalDiscountedTaxesPaid=0,totalRMDs=0,totalIrmaaPaid=0,totalNiitPaid=0,totalSpending=0;
     for(let i=0;i<=horizon;i++){
       const year=BASE_YEAR+i, primaryAge=c.currentAge+i, spouseAge=c.spouseAge==null?null:c.spouseAge+i;
-      const survivor=c.deathAge>0 && primaryAge>c.deathAge;
+      const primaryGone=joint && (c.modelLongevity || c.deathAge>0) && i>primaryDeath;
+      const spouseGone=joint && c.modelLongevity && i>yearsSurvivor;
+      const survivor=primaryGone || spouseGone;
       const filingStatus=survivor?'single':c.filingStatus;
-      const ownerAge=survivor && spouseAge!=null?spouseAge:primaryAge;
-      const ownerBirthYear=BASE_YEAR-(survivor&&c.spouseAge!=null?c.spouseAge:c.currentAge);
+      const ownerAge=primaryGone && spouseAge!=null?spouseAge:primaryAge;
+      const ownerBirthYear=BASE_YEAR-(primaryGone&&c.spouseAge!=null?c.spouseAge:c.currentAge);
       // This forward projection starts in 2026: every pre-1951 cohort has
       // already commenced RMDs. Do not guess the 1949 birth-date boundary.
       const rmdDue=ownerBirthYear<=1950 || ownerAge>=(ownerBirthYear>=1959?75:73);
       const ages=survivor?[ownerAge]:[primaryAge].concat(spouseAge==null?[]:[spouseAge]);
-      const ssBase=survivor?Math.max(c.socialSecuritySelf,c.socialSecuritySpouse):c.socialSecuritySelf+c.socialSecuritySpouse;
+      const selfBenefit=primaryAge>=c.socialSecurityClaimingAge?c.socialSecuritySelf:0;
+      const spouseBenefit=joint && spouseAge>=c.spouseClaimingAge?c.socialSecuritySpouse:0;
+      const ssBase=survivor?Math.max(selfBenefit,spouseBenefit):selfBenefit+spouseBenefit;
       const ss=ssBase*inflationFactor(year,c.inflationRate);
-      const other=c.otherOrdinaryIncome*inflationFactor(year,c.inflationRate)*(survivor?c.survivorIncomePercent:1);
+      const working=!primaryGone && primaryAge<c.retirementAge;
+      const earned=working?c.earnedIncome*inflationFactor(year,c.inflationRate):0;
+      const contribution=working?Math.min(earned,Math.max(0,c.annualPreTaxContribution)*inflationFactor(year,c.inflationRate)):0;
+      const ongoingIncome=c.legacyIncome?(primaryAge<c.retirementAge?c.legacyCurrentIncome:c.legacyRetirementIncome):c.otherOrdinaryIncome;
+      const other=earned-contribution+ongoingIncome*inflationFactor(year,c.inflationRate)*(survivor?c.survivorIncomePercent:1);
       const ordinaryInvestment=c.annualOrdinaryInvestmentIncome*inflationFactor(year,c.inflationRate);
       const scheduledGains=c.annualLongTermGains*inflationFactor(year,c.inflationRate);
       const taxExempt=c.taxExemptInterest*inflationFactor(year,c.inflationRate);
       const beginningAssets=state.traditional+state.roth+state.taxable;
       const beginningTraditional=state.traditional;
+      state.traditional+=contribution;
       if (rmdDue && beginningTraditional > 0 && RMD[ownerAge] == null) throw new RangeError('Unsupported Table III owner age; RMD values cannot be substituted or extrapolated.');
       const rmd=rmdDue && beginningTraditional>0?Math.min(state.traditional,beginningTraditional/RMD[ownerAge]):0;
       state.traditional-=rmd; totalRMDs+=rmd;
-      const conversionActive=doConversion && !survivor && i<c.conversionYears;
-      const conversion=conversionActive?Math.min(c.conversionAmount,state.traditional):0;
-      state.traditional-=conversion; state.roth+=conversion;
+      const conversionActive=doConversion && primaryAge>=c.conversionStartAge && primaryAge<=c.conversionEndAge;
+      const conversionTax = amount => federalTax({year,filingStatus,ages,socialSecurity:ss,ordinaryIncome:other+ordinaryInvestment+rmd+amount,longTermCapitalGains:scheduledGains,taxExemptInterest:taxExempt,inflationRate:c.inflationRate,includeNiit:c.includeNiit,netInvestmentIncome:ordinaryInvestment});
+      let conversion=conversionActive?Math.min(Math.max(0,c.conversionAmount),state.traditional):0;
+      if(conversionActive && c.conversionStrategy==='bracket'){
+        const ceiling=bracketsFor(year,filingStatus,c.inflationRate).find(b=>b[1]===c.targetMarginalRate)[0];
+        let lo=0,hi=state.traditional;
+        for(let pass=0;pass<64;pass++){
+          const mid=(lo+hi)/2;
+          if(conversionTax(mid).ordinaryTaxableIncome<=ceiling)lo=mid;else hi=mid;
+        }
+        conversion=lo;
+      }
+      const beforeConversion=conversionTax(0), afterConversion=conversionTax(conversion);
+      const conversionTaxPaid=Math.max(0,afterConversion.federalTax+afterConversion.niit-beforeConversion.federalTax-beforeConversion.niit);
+      // Withholding is part of the gross IRA distribution, so only the net enters Roth.
+      const withheld=c.taxPaymentSource==='traditional'?Math.min(conversion,conversionTaxPaid):0;
+      state.traditional-=conversion; state.roth+=conversion-withheld;
+      const conversionSale=c.taxPaymentSource==='taxable'?sellTaxable(state,conversionTaxPaid):{gross:0,gain:0};
       const spending=c.withdrawalMode==='target_after_tax'
         ?c.targetAfterTaxSpending*inflationFactor(year,c.inflationRate)*(survivor?c.survivorSpendingPercent:1)
         :(c.annualPortfolioWithdrawalRate/100)*(state.traditional+state.roth+state.taxable);
       const externalIncome=ss+other+ordinaryInvestment+scheduledGains+taxExempt;
-      let cash=externalIncome+rmd;
-      let ordinaryWithdrawal=0,rothWithdrawal=0,taxableWithdrawal=0,realizedGain=0;
-      const taxWithdrawals={traditional:0,roth:0,taxable:0};
+      let cash=externalIncome+rmd+withheld+conversionSale.gross;
+      let ordinaryWithdrawal=0,rothWithdrawal=0,taxableWithdrawal=conversionSale.gross,realizedGain=conversionSale.gain;
+      const taxWithdrawals={traditional:withheld,roth:0,taxable:conversionSale.gross};
       const prelim=federalTax({year,filingStatus,ages,socialSecurity:ss,ordinaryIncome:other+ordinaryInvestment+rmd+conversion,longTermCapitalGains:scheduledGains,taxExemptInterest:taxExempt,inflationRate:c.inflationRate,includeNiit:c.includeNiit,netInvestmentIncome:ordinaryInvestment});
       const targetBracket=bracketsFor(year,filingStatus,c.inflationRate).find(b=>b[1]===c.targetMarginalRate);
       const traditionalRoom=targetBracket?Math.max(0,targetBracket[0]-prelim.taxableIncome):0;
@@ -203,7 +236,7 @@
       let taxResult,irmaa=0,allInTax=0;
       for(let pass=0;pass<128;pass++){
         taxResult=federalTax({year,filingStatus,ages,socialSecurity:ss,ordinaryIncome:other+ordinaryInvestment+rmd+conversion+ordinaryWithdrawal,longTermCapitalGains:scheduledGains+realizedGain,taxExemptInterest:taxExempt,inflationRate:c.inflationRate,includeNiit:c.includeNiit,netInvestmentIncome:ordinaryInvestment});
-        const lookback=year-2, lookbackStatus=statusHistory[lookback]||filingStatus, lookbackMagi=magiHistory[lookback] == null ? taxResult.magi : magiHistory[lookback];
+        const lookback=year-2, lookbackStatus=statusHistory[lookback]||filingStatus, lookbackMagi=magiHistory[lookback] == null ? beforeConversion.magi : magiHistory[lookback];
         const enrollees=c.includeIrmaa?(survivor?(ownerAge>=c.medicareStartAge?1:0):([primaryAge,spouseAge].filter(a=>a!=null&&a>=c.medicareStartAge).length)):0;
         irmaa=c.includeIrmaa?irmaaAnnual(lookbackMagi,lookbackStatus,year,c.inflationRate,enrollees):0;
         allInTax=taxResult.federalTax+taxResult.niit+irmaa;
@@ -233,7 +266,7 @@
       for(const key of ['taxable','traditional','roth']){
         taxFunding[key]=Math.min(unassigned,taxWithdrawals[key]);unassigned-=taxFunding[key];
       }
-      for(const [key,available] of [['income',externalIncome],['rmd',rmd],['traditional',ordinaryWithdrawal-taxWithdrawals.traditional],['roth',rothWithdrawal-taxWithdrawals.roth],['taxable',taxableWithdrawal-taxWithdrawals.taxable]]){
+      for(const [key,available] of [['income',externalIncome],['rmd',rmd],['traditional',Math.max(0,ordinaryWithdrawal-taxWithdrawals.traditional)],['roth',rothWithdrawal-taxWithdrawals.roth],['taxable',taxableWithdrawal-taxWithdrawals.taxable]]){
         const amount=Math.min(unassigned,available);taxFunding[key]+=amount;unassigned-=amount;
       }
       const surplus=Math.max(0,cash-taxesPaid-fundedSpending);
@@ -243,7 +276,10 @@
       const discounted=taxesPaid/Math.pow(1+c.discountRate,i);
       totalTaxesPaid+=taxesPaid;totalDiscountedTaxesPaid+=discounted;totalIrmaaPaid+=Math.min(irmaa,Math.max(0,taxesPaid-taxResult.federalTax-taxResult.niit));totalNiitPaid+=Math.min(taxResult.niit,Math.max(0,taxesPaid-taxResult.federalTax));totalSpending+=fundedSpending;
       magiHistory[year]=taxResult.magi;statusHistory[year]=filingStatus;
-      rows.push({age:primaryAge,survivorAge:survivor?ownerAge:null,year,filingStatus,conversion,rmd,totalWithdrawal:ordinaryWithdrawal+rothWithdrawal+taxableWithdrawal,
+      const endingTraditionalAfterTax=state.traditional*(1-marginalRate(taxResult.taxableIncome,year,filingStatus,c.inflationRate));
+      const netTaxAdjustedWealth=endingTraditionalAfterTax+state.roth+state.taxable;
+      rows.push({earnedIncome:earned,preTaxContribution:contribution,conversionTaxPaid,conversionWithheld:withheld,
+        fundingSource:c.taxPaymentSource,endingTraditionalAfterTax,netTaxAdjustedWealth,age:primaryAge,survivorAge:survivor?ownerAge:null,year,filingStatus,conversion,rmd,totalWithdrawal:ordinaryWithdrawal+rothWithdrawal+taxableWithdrawal,
         traditionalWithdrawal:ordinaryWithdrawal,rothWithdrawal,taxableWithdrawal,realizedCapitalGain:realizedGain,socialSecurity:ss,taxableSocialSecurity:taxResult.taxableSocialSecurity,
         income:taxResult.magi-taxExempt,magi:taxResult.magi,taxableIncome:taxResult.taxableIncome,federalTax:taxResult.federalTax,irmaa,niit:taxResult.niit,allInTax,
         totalTaxesPaid,totalDiscountedTaxesPaid,beginningAssets,externalIncome,investmentReturn,taxesPaid,taxShortfall,taxFunding,
@@ -255,11 +291,20 @@
       totalSpendingShortfall:rows.reduce((s,r)=>s+r.spendingShortfall,0),totalTaxShortfall:rows.reduce((s,r)=>s+r.taxShortfall,0),
       totalTaxesPaid,totalDiscountedTaxesPaid,totalIrmaaPaid,totalNiitPaid,totalRMDs,totalSpending,yearlyData:rows,
       finalTraditionalBalance:last.traditionalBalance,finalRothBalance:last.rothBalance,finalTaxableBalance:last.taxableBalance,
-      finalAfterTaxEstate:last.rothBalance+last.taxableBalance+last.traditionalBalance*(1-marginalRate(last.taxableIncome,last.year,last.filingStatus,c.inflationRate))};
+      finalTraditionalAfterTax:last.endingTraditionalAfterTax,finalAfterTaxEstate:last.netTaxAdjustedWealth};
   }
 
   function runRothAnalysis(data){
-    const c=normalize(data), withConversion=project(c,true), withoutConversion=project(c,false);
+    const c=normalize(data);
+    for(const key of ['lifeExpectancy','survivorLifeExpectancy','retirementAge','conversionStartAge','conversionEndAge','socialSecurityClaimingAge','spouseClaimingAge']){
+      if(!Number.isInteger(c[key]) || c[key]<0)throw new RangeError('Enter valid whole-number ages.');
+    }
+    if(c.lifeExpectancy<c.currentAge || c.conversionEndAge<c.conversionStartAge)throw new RangeError('Life expectancy must reach current age, and conversion end age must reach start age.');
+    if(c.modelLongevity && c.filingStatus==='married' && (c.spouseAge==null || c.survivorLifeExpectancy<c.spouseAge))throw new RangeError('Enter spouse age and a spouse life expectancy at least as high.');
+    if(![12,22,24,32].includes(c.targetMarginalRate*100))throw new RangeError('Choose a supported target bracket.');
+    if([c.socialSecurityClaimingAge,c.spouseClaimingAge].some(a=>a<62||a>70))throw new RangeError('Social Security claiming ages must be 62–70.');
+    if([c.returnRate,c.taxableReturnRate,c.inflationRate,c.discountRate].some(r=>r<=-1))throw new RangeError('Returns and discount rates must exceed -100%.');
+    const withConversion=project(c,true), withoutConversion=project(c,false);
     const firstWith=withConversion.yearlyData[0],firstWithout=withoutConversion.yearlyData[0];
     const conversionTaxCost=firstWith.allInTax-firstWithout.allInTax;
     const taxSavings=withoutConversion.totalTaxesPaid-withConversion.totalTaxesPaid;
@@ -269,15 +314,16 @@
       if(breakEvenAge==null&&withConversion.yearlyData[i].totalTaxesPaid<withoutConversion.yearlyData[i].totalTaxesPaid)breakEvenAge=withConversion.yearlyData[i].age;
       if(breakEvenAgeDiscounted==null&&withConversion.yearlyData[i].totalDiscountedTaxesPaid<withoutConversion.yearlyData[i].totalDiscountedTaxesPaid)breakEvenAgeDiscounted=withConversion.yearlyData[i].age;
     }
-    const conversionPeriodTaxDifference=withConversion.yearlyData.slice(0,c.conversionYears).reduce((sum,row,i)=>sum+row.allInTax-withoutConversion.yearlyData[i].allInTax,0);
+    const conversionPeriodTaxDifference=withConversion.yearlyData.reduce((sum,row,i)=>sum+(row.conversion>0?row.allInTax-withoutConversion.yearlyData[i].allInTax:0),0);
     return {...c,withConversion,withoutConversion,taxSavings,discountedTaxSavings,netBenefit:taxSavings,discountedNetBenefit:discountedTaxSavings,conversionPeriodTaxDifference,
-      conversionTaxCost,effectiveTaxRate:c.conversionAmount?conversionTaxCost/c.conversionAmount*100:0,
+      conversionTaxCost,effectiveTaxRate:firstWith.conversion?conversionTaxCost/firstWith.conversion*100:0,
       rmdReduction:withoutConversion.totalRMDs-withConversion.totalRMDs,irmaaReduction:withoutConversion.totalIrmaaPaid-withConversion.totalIrmaaPaid,
       niitReduction:withoutConversion.totalNiitPaid-withConversion.totalNiitPaid,breakEvenAge,breakEvenAgeDiscounted,
       taxableIncome:firstWithout.taxableIncome,currentMarginalRate:marginalRate(firstWithout.taxableIncome,BASE_YEAR,firstWithout.filingStatus,c.inflationRate),
       marginalRateWithConversion:marginalRate(firstWith.taxableIncome,BASE_YEAR,firstWith.filingStatus,c.inflationRate),standardDeduction:firstWithout.standardDeduction,
       seniorDeductionAdded:firstWithout.standardDeduction-STANDARD_DEDUCTION[firstWithout.filingStatus],seniorCount:firstWithout.filingStatus==='married'?2:1,
-      conversionStartAge:c.currentAge,conversionEndAge:c.currentAge+c.conversionYears-1};
+      conversionStartAge:c.conversionStartAge,conversionEndAge:c.conversionEndAge,
+      totalConverted:withConversion.yearlyData.reduce((s,r)=>s+r.conversion,0),netTaxAdjustedWealthDelta:withConversion.finalAfterTaxEstate-withoutConversion.finalAfterTaxEstate};
   }
 
   return {runRothAnalysis,federalTax,taxableSocialSecurity,deductionFor,irmaaAnnual,bracketsFor,progressiveTax,RMD};

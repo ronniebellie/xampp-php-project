@@ -71,7 +71,7 @@ $isPremium = has_premium_access();
                     <small style="color: #666;">Leave blank if you're already retired</small>
                 </div>
                 <div>
-                    <label for="lifeExpectancy" style="display: block; margin-bottom: 5px; font-weight: 600;">Life Expectancy</label>
+                    <label for="lifeExpectancy" style="display: block; margin-bottom: 5px; font-weight: 600;">Primary Life Expectancy</label>
                     <input type="number" id="lifeExpectancy" value="90" min="60" max="120" required style="width: 100%;">
                 </div>
                 <div>
@@ -102,21 +102,18 @@ $isPremium = has_premium_access();
                     <input type="number" id="rothIRA" value="50000" min="0" step="any" required style="width: 100%;">
                     <small style="color: #666;">Current balance in Roth accounts</small>
                 </div>
-                <div>
-                    <label for="currentIncome" id="currentIncomeLabel" style="display: block; margin-bottom: 5px; font-weight: 600;">Legacy Current Income ($)</label>
-    <input type="number" id="currentIncome" value="0" min="0" step="any" style="width: 100%;">
-    <small id="currentIncomeHelp" style="color: #666;">Used only by older saved scenarios. Enter current income by source below.</small>
-</div>
+                <input type="hidden" id="currentIncome" value="0">
                 <div>
                     <label for="otherOrdinaryIncome" style="display: block; margin-bottom: 5px; font-weight: 600;">Other Annual Ordinary Income ($)</label>
                     <input type="number" id="otherOrdinaryIncome" value="0" min="0" step="any" style="width: 100%;">
-                    <small style="color: #666;">Pensions, wages, or other taxable ordinary income. Exclude Social Security and retirement withdrawals.</small>
+                    <small style="color: #666;">Pensions or other ongoing taxable ordinary income. Exclude earned income entered separately. Exclude Social Security and retirement withdrawals.</small>
                 </div>
             </div>
 
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;"><div><label for="earnedIncome" style="display:block;font-weight:600;">Current Earned Income ($)</label><input type="number" id="earnedIncome" value="0" min="0" max="100000000" style="width:100%;"><small>Wages stop at retirement age.</small></div><div><label for="annualPreTaxContribution" style="display:block;font-weight:600;">Annual Pre-Tax 401(k)/IRA Contribution ($)</label><input type="number" id="annualPreTaxContribution" value="0" min="0" max="100000000" style="width:100%;"><small>Deducted from wages and added to Traditional while working. Enter an eligible contribution amount; capped at earned income.</small></div></div>
             <h3 style="margin-top: 30px;">Social Security and Taxable Brokerage</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
-                <div><label for="socialSecuritySelf" style="display:block;margin-bottom:5px;font-weight:600;">Your Annual Social Security ($)</label><input type="number" id="socialSecuritySelf" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Gross annual benefit before Medicare deductions.</small></div>
+                <div><label for="socialSecuritySelf" style="display:block;margin-bottom:5px;font-weight:600;">Your Annual Social Security ($)</label><input type="number" id="socialSecuritySelf" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Gross annual benefit at your chosen claiming age, in today’s dollars; no automatic claiming-age adjustment.</small></div>
                 <div><label for="socialSecuritySpouse" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Annual Social Security ($)</label><input type="number" id="socialSecuritySpouse" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">After a modeled death, the survivor receives the higher benefit, not both.</small></div>
                 <div><label for="taxableAccount" style="display:block;margin-bottom:5px;font-weight:600;">Taxable Brokerage Balance ($)</label><input type="number" id="taxableAccount" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Non-retirement investments available for spending or conversion taxes.</small></div>
                 <div><label for="taxableCostBasis" style="display:block;margin-bottom:5px;font-weight:600;">Taxable Brokerage Cost Basis ($)</label><input type="number" id="taxableCostBasis" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Used to estimate capital gains when brokerage assets are sold.</small></div>
@@ -124,6 +121,7 @@ $isPremium = has_premium_access();
                 <div><label for="annualLongTermGains" style="display:block;margin-bottom:5px;font-weight:600;">Annual Qualified Dividends/Long-Term Gains ($)</label><input type="number" id="annualLongTermGains" value="0" min="0" step="any" style="width:100%;"></div>
             </div>
 
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;"><div><label for="socialSecurityClaimingAge" style="display:block;font-weight:600;">Social Security Claiming Age</label><input type="number" id="socialSecurityClaimingAge" value="62" min="62" max="70" style="width:100%;"><small></small></div><div><label for="spouseClaimingAge" style="display:block;font-weight:600;">Spouse Claiming Age</label><input type="number" id="spouseClaimingAge" value="62" min="62" max="70" style="width:100%;"><small></small></div></div>
             <h3 style="margin-top: 18px;">Spending from your portfolio (optional)</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>
@@ -153,11 +151,13 @@ $isPremium = has_premium_access();
                     </select>
                     <small style="color: #666;">Traditional withdrawals are taxed as income; Roth withdrawals are tax‑free.</small>
                 </div>
-                <div><label for="targetMarginalRate" style="display:block;margin-bottom:5px;font-weight:600;">Target Ordinary Tax Bracket (%)</label><select id="targetMarginalRate" style="width:100%;"><option value="12" selected>12%</option><option value="22">22%</option><option value="24">24%</option></select><small style="color:#666;">For the bracket-aware withdrawal order.</small></div>
-                <div><label for="taxPaymentSource" style="display:block;margin-bottom:5px;font-weight:600;">Conversion and Income Tax Payment Source</label><select id="taxPaymentSource" style="width:100%;"><option value="taxable" selected>Taxable brokerage</option><option value="roth">Roth IRA</option><option value="traditional">Traditional IRA</option></select></div>
+                <div><label for="targetMarginalRate" style="display:block;margin-bottom:5px;font-weight:600;">Target Ordinary Tax Bracket (%)</label><select id="targetMarginalRate" style="width:100%;"><option value="12" selected>12%</option><option value="22">22%</option><option value="24">24%</option><option value="32">32%</option></select><small style="color:#666;">For bracket filling and the bracket-aware withdrawal order. Spending withdrawals and brokerage gains may push final income above this target.</small></div>
+                <div><label for="taxPaymentSource" style="display:block;margin-bottom:5px;font-weight:600;">Pay Conversion Tax From</label><select id="taxPaymentSource" style="width:100%;"><option value="taxable" selected>Outside Taxable Cash/Brokerage</option><option value="roth">Roth IRA</option><option value="traditional">Withhold From IRA (net conversion)</option></select></div>
             </div>
 
             <h3 style="margin-top: 30px;">Survivor / Widow Scenario</h3>
+            <label><input type="checkbox" id="modelLongevity"> Model both spouses’ life expectancies (joint returns)</label>
+            <p>Uses the longer remaining lifetime; switches to Single the year after the first death. The combined IRA is treated as survivor-owned. Legacy death-age override below takes precedence for the primary.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:25px;">
                 <div><label for="deathAge" style="display:block;margin-bottom:5px;font-weight:600;">Assumed Your Death Age (0 = none)</label><input type="number" id="deathAge" value="0" min="0" max="120" style="width:100%;"><small style="color:#666;">The model files jointly in the year of death and switches the spouse to single the following year.</small></div>
                 <div><label for="survivorLifeExpectancy" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Life Expectancy</label><input type="number" id="survivorLifeExpectancy" value="95" min="60" max="120" style="width:100%;"></div>
@@ -166,17 +166,16 @@ $isPremium = has_premium_access();
             </div>
 
             <h3 style="margin-top: 30px;">Conversion Strategy</h3>
+            <button type="button" id="presetWorking">Convert While Working (Fill 24%)</button>
+            <button type="button" id="presetRetired">Wait Until Retirement (Fill 22%)</button>
+            <p>Presets use your inputs and the selected end age (default age 74). Outside funding uses brokerage first, then IRA/Roth if depleted. IRA withholding reduces the gross conversion reaching Roth. Withholding before age 59½ may incur a penalty; early-distribution penalties are not modeled.</p>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>
                     <label for="conversionAmount" style="display: block; margin-bottom: 5px; font-weight: 600;">Annual Conversion Amount ($)</label>
                     <input type="number" id="conversionAmount" value="50000" min="0" step="any" required style="width: 100%;">
                     <small style="color: #666;">Amount to convert each year</small>
                 </div>
-                <div>
-                    <label for="conversionYears" style="display: block; margin-bottom: 5px; font-weight: 600;">Number of Years to Convert</label>
-                    <input type="number" id="conversionYears" value="5" min="1" max="30" required style="width: 100%;">
-                    <small style="color: #666;">How many years to spread conversions</small>
-                </div>
+<div><label for="conversionStartAge" style="display:block;font-weight:600;">Conversion Start Age</label><input type="number" id="conversionStartAge" value="" min="18" max="120" style="width:100%;"><small>Blank starts at current age.</small></div><div><label for="conversionEndAge" style="display:block;font-weight:600;">Conversion End Age</label><input type="number" id="conversionEndAge" value="" min="18" max="120" style="width:100%;"><small>Inclusive. Blank uses the legacy conversion duration.</small></div><div><label for="conversionYears" style="display:block;font-weight:600;">Legacy Conversion Duration (years)</label><input type="number" id="conversionYears" value="5" min="1" max="100" style="width:100%;"><small>Used when end age is blank.</small></div><div><label for="conversionStrategy">Conversion Strategy</label><select id="conversionStrategy"><option value="fixed">Fixed Annual Dollar Amount</option><option value="bracket">Fill Up To Target Bracket</option></select></div>
             </div>
 
             <h3 style="margin-top: 30px;">Medicare IRMAA</h3>

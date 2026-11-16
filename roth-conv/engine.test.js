@@ -58,3 +58,72 @@ assert.ok(nextRow.socialSecurity<deathRow.socialSecurity);
 close(widow.withConversion.totalRequestedSpending,widow.withoutConversion.totalRequestedSpending,.01);
 
 console.log('Roth engine tests passed');
+
+// Multi-phase conversion headroom, including contribution deposits and SS timing.
+const phases={currentAge:60,spouseAge:60,lifeExpectancy:70,filingStatus:'married',
+  retirementAge:65,earnedIncome:150000,annualPreTaxContribution:20000,
+  otherOrdinaryIncome:0,socialSecuritySelf:40000,socialSecuritySpouse:20000,
+  socialSecurityClaimingAge:70,spouseClaimingAge:70,
+  traditionalIRA:2000000,rothIRA:0,taxableAccount:1000000,taxableCostBasis:1000000,
+  conversionStrategy:'bracket',targetMarginalRate:22,conversionStartAge:60,conversionEndAge:69,
+  returnRate:0,taxableReturnRate:0,inflationRate:0,targetAfterTaxSpending:0,includeIrmaa:false};
+const multi=engine.runRothAnalysis(phases);
+const rows=multi.withConversion.yearlyData;
+assert.ok(rows.find(r=>r.age===65).conversion>rows[0].conversion);
+assert.strictEqual(rows.find(r=>r.age===65).earnedIncome,0);
+assert.strictEqual(rows.find(r=>r.age===65).preTaxContribution,0);
+assert.strictEqual(rows.find(r=>r.age===69).socialSecurity,0);
+assert.strictEqual(rows.find(r=>r.age===70).socialSecurity,60000);
+assert.strictEqual(rows.find(r=>r.age===70).conversion,0);
+close(rows[0].taxableIncome,211400,.01);
+const noContribution=engine.runRothAnalysis({...phases,annualPreTaxContribution:0});
+close(rows[0].conversion-noContribution.withConversion.yearlyData[0].conversion,20000,.01);
+// Delayed windows, exhausted balances, and taxable SS feedback.
+const delayed=engine.runRothAnalysis({...phases,conversionStartAge:65});
+assert.ok(delayed.withConversion.yearlyData.filter(r=>r.age<65).every(r=>r.conversion===0));
+const ssFill=engine.runRothAnalysis({...phases,currentAge:65,spouseAge:65,socialSecurityClaimingAge:62,spouseClaimingAge:62});
+close(ssFill.withConversion.yearlyData[0].taxableIncome,211400,.01);
+const exhausted=engine.runRothAnalysis({...phases,traditionalIRA:100,earnedIncome:0,annualPreTaxContribution:0});
+close(exhausted.totalConverted,100,.01);
+assert.ok(exhausted.withConversion.yearlyData.every(r=>r.traditionalBalance>=0));
+// Gross conversion distribution includes withholding; net amount enters Roth.
+const one={...phases,lifeExpectancy:60,conversionStrategy:'fixed',conversionAmount:100000,
+  earnedIncome:0,annualPreTaxContribution:0};
+const outside=engine.runRothAnalysis(one),inside=engine.runRothAnalysis({...one,taxPaymentSource:'traditional'});
+const ir=inside.withConversion.yearlyData[0],or=outside.withConversion.yearlyData[0];
+close(ir.rothBalance,100000-ir.conversionWithheld,.01);
+close(or.rothBalance,100000,.01);
+close(or.taxableBalance,1000000-or.taxesPaid,.01);
+close(ir.traditionalBalance,one.traditionalIRA-100000,.01);
+close(ir.beginningAssets+ir.externalIncome-ir.taxesPaid-ir.spending+ir.preTaxContribution,
+  ir.traditionalBalance+ir.rothBalance+ir.taxableBalance,.01);
+for(const scenario of [multi.withConversion,multi.withoutConversion])for(const r of scenario.yearlyData){
+  close(r.netTaxAdjustedWealth,r.endingTraditionalAfterTax+r.rothBalance+r.taxableBalance,.01);
+}
+// Either spouse can die first, with filing preserved through the death year.
+for(const [lifeExpectancy,survivorLifeExpectancy,survivorAge] of [[65,70,66],[70,65,66]]){
+  const both=engine.runRothAnalysis({...phases,modelLongevity:true,lifeExpectancy,survivorLifeExpectancy});
+  const yr=both.withConversion.yearlyData;
+  assert.strictEqual(yr.find(r=>r.age===65).filingStatus,'married');
+  assert.strictEqual(yr.find(r=>r.age===66).filingStatus,'single');
+  assert.strictEqual(yr.find(r=>r.age===66).survivorAge,survivorAge);
+  assert.strictEqual(yr.at(-1).age,70);
+}
+assert.throws(()=>engine.runRothAnalysis({...phases,conversionEndAge:59}),/end age/);
+console.log('Multi-phase Roth tests passed');
+// Conversion MAGI affects Medicare two years later, including the initial years.
+const lookbackCase=engine.runRothAnalysis({...one,currentAge:65,spouseAge:65,lifeExpectancy:68,includeIrmaa:true,conversionYears:1,conversionStartAge:65,conversionEndAge:65,conversionAmount:400000});
+const medicareRows=lookbackCase.withConversion.yearlyData;
+assert.strictEqual(medicareRows[0].irmaa,0);
+assert.strictEqual(medicareRows[1].irmaa,0);
+assert.ok(medicareRows[2].irmaa>0);
+for(const analysis of [result,multi,inside,outside,lookbackCase])for(const projection of [analysis.withConversion,analysis.withoutConversion])for(const r of projection.yearlyData){
+  close(r.beginningAssets+r.preTaxContribution+r.externalIncome+r.investmentReturn-r.taxesPaid-r.fundedSpending,
+    r.traditionalBalance+r.rothBalance+r.taxableBalance,.02);
+  close(Object.values(r.taxFunding).reduce((s,v)=>s+v,0),r.taxesPaid,.02);
+}
+console.log('Annual asset and tax funding reconciliation passed');
+
+const blankWindow=engine.runRothAnalysis({...one,conversionStartAge:'',conversionEndAge:'',conversionYears:5});
+assert.strictEqual(blankWindow.conversionStartAge,60);
+assert.strictEqual(blankWindow.conversionEndAge,64);

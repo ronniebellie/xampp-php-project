@@ -61,8 +61,10 @@ function rothBuildYearlyTableHtml(array $rows, bool $includeIrmaa, bool $include
     $headers = ['Age', 'Year', 'Status', 'Conv', 'RMD', 'SS', 'MAGI', 'Fed Tax'];
     if ($includeIrmaa) { $headers[] = 'IRMAA'; $widths[] = 6; }
     if ($includeNiit) { $headers[] = 'NIIT'; $widths[] = 5; }
-    $headers = array_merge($headers, ['Tax Due', 'Funded', 'Trad IRA', 'Roth IRA', 'Taxable']);
-    $widths = array_merge($widths, [7, 7, 9, 8, 8]);
+    $headers = array_merge($headers, ['Tax Paid', 'Source', 'Trad IRA', 'Roth IRA', 'Taxable', 'Net Wealth']);
+    $widths = array_merge($widths, [6, 6, 7, 7, 7, 8]);
+    $totalWidth = array_sum($widths);
+    $widths = array_map(fn($w) => 100*$w/$totalWidth, $widths);
     $html = '<table width="100%" border="1" cellpadding="2" style="font-size:6.5px;table-layout:fixed;"><thead><tr style="background-color:#059669;color:#ffffff;font-weight:bold;">';
     foreach ($headers as $i => $header) {
         $html .= '<th width="' . $widths[$i] . '%">' . $header . '</th>';
@@ -82,9 +84,9 @@ function rothBuildYearlyTableHtml(array $rows, bool $includeIrmaa, bool $include
             $values[] = '$' . number_format($r['niit'] ?? 0, 0);
     }
         $values = array_merge($values, [
-            '$' . number_format($r['allInTax'] ?? $r['federalTax'], 0), '$' . number_format($r['spending'] ?? 0, 0),
+            '$' . number_format($r['taxesPaid'] ?? $r['allInTax'] ?? $r['federalTax'], 0), ($r['fundingSource'] ?? ''),
             '$' . number_format($r['traditionalBalance'], 0), '$' . number_format($r['rothBalance'], 0),
-            '$' . number_format($r['taxableBalance'] ?? 0, 0)
+            '$' . number_format($r['taxableBalance'] ?? 0, 0), '$' . number_format($r['netTaxAdjustedWealth'] ?? 0, 0)
         ]);
         $html .= '<tr>';
         foreach ($values as $i => $value) {
@@ -124,8 +126,9 @@ $pdf->SetTextColor(0, 0, 0);
 $pdf->SetFont('helvetica', '', 9);
 $info = 'Age: ' . ($data['currentAge'] ?? '') . '  |  Traditional IRA: $' . number_format((float)($data['traditionalIRA'] ?? 0), 0);
 $info .= '  |  Roth: $' . number_format((float)($data['rothIRA'] ?? 0), 0);
-$info .= '  |  Conversion: $' . number_format((float)($data['conversionAmount'] ?? 0), 0) . '/yr for ' . ($data['conversionYears'] ?? 0) . ' years';
-$pdf->Cell(0, 6, $info, 0, 1);
+$info .= '  |  Total converted: $' . number_format(rothSumField($data['withConversion']['yearlyData'], 'conversion'), 0);
+$pdf->MultiCell(0, 6, $info, 0, 'L');
+$pdf->MultiCell(0, 5, 'Strategy: ' . ($data['conversionStrategy'] ?? 'fixed') . ' | Target bracket: ' . number_format((float)($data['targetMarginalRate'] ?? 0)*100, 0) . '% | Ages ' . ($data['conversionStartAge'] ?? '') . ' to ' . ($data['conversionEndAge'] ?? '') . '. Social Security starts at chosen claiming ages; entered benefits are not automatically adjusted for delay.', 0, 'L');
 
 $assumptions = 'Discount rate: ' . number_format((float)($data['discountRate'] ?? 0) * 100, 1) . '%';
 $assumptions .= '  |  IRMAA: ' . ((!empty($data['includeIrmaa']) && $data['includeIrmaa'] !== 'false') ? 'Yes' : 'No');
@@ -139,8 +142,8 @@ $detail .= '  |  Target spending: $' . number_format((float)($data['targetAfterT
 $pdf->Cell(0, 6, $detail, 0, 1);
 $survivorDetail = 'Tax source: ' . ucfirst((string)($data['taxPaymentSource'] ?? 'taxable'));
 $survivorDetail .= '  |  Assumed death age: ' . ((float)($data['deathAge'] ?? 0) > 0 ? (int)$data['deathAge'] : 'None');
-$survivorDetail .= '  |  Survivor spending: ' . number_format((float)($data['survivorSpendingPercent'] ?? 75), 0) . '%';
-$pdf->Cell(0, 6, $survivorDetail, 0, 1);
+$survivorDetail .= '  |  Survivor spending: ' . number_format((float)($data['survivorSpendingPercent'] ?? .75)*100, 0) . '%';
+$pdf->MultiCell(0, 6, $survivorDetail . ' | Joint longevity: ' . (!empty($data['modelLongevity']) ? 'Yes' : 'No'), 0, 'L');
 $pdf->Ln(4);
 
 $taxSavings = $data['taxSavings'] ?? 0;
@@ -185,10 +188,15 @@ if ($includeNiit && isset($data['withConversion']['totalNiitPaid'], $data['witho
     $resultsHtml .= '<tr style="background-color:#f0fdf4;"><td><b>Lifetime NIIT paid (with conversion)</b></td><td>$' . number_format($data['withConversion']['totalNiitPaid'], 0) . '</td></tr>';
     $resultsHtml .= '<tr><td><b>NIIT reduction</b></td><td>$' . number_format($data['niitReduction'] ?? 0, 0) . '</td></tr>';
 }
-$resultsHtml .= '</table>';
+foreach (['finalTraditionalAfterTax'=>'Traditional IRA (after-tax equivalent)', 'finalRothBalance'=>'Roth IRA (tax-free)', 'finalTaxableBalance'=>'Taxable Account'] as $key=>$label) {
+    $resultsHtml .= '<tr><td>' . $label . ' (No Conversion / Selected)</td><td>$' . number_format($data['withoutConversion'][$key] ?? 0, 0) . ' / $' . number_format($data['withConversion'][$key] ?? 0, 0) . '</td></tr>';
+}
+$resultsHtml .= '<tr><td><b>Net Tax-Adjusted Wealth Delta</b></td><td>$' . number_format(($data['withConversion']['finalAfterTaxEstate'] ?? 0)-($data['withoutConversion']['finalAfterTaxEstate'] ?? 0), 0) . '</td></tr></table>';
+$pdf->MultiCell(0, 5, 'Wealth values Traditional at the final marginal rate; Roth and taxable balances at full value. IRA withholding reduces the amount entering Roth. Early-distribution penalties are not modeled. Filing changes to Single in the year after first death.', 0, 'L');
 $pdf->writeHTML($resultsHtml, true, false, true, false, '');
 $pdf->Ln(4);
 
+$pdf->AddPage();
 $pdf->SetFont('helvetica', 'B', 12);
 $pdf->SetTextColor(5, 150, 105);
 $pdf->Cell(0, 6, 'Lifetime Assessed Tax Breakdown', 0, 1);

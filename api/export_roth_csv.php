@@ -69,7 +69,10 @@ function writeScenarioRows($out, string $scenario, array $rows): void {
             number_format($r['rothBalance'], 2),
             number_format($r['taxableBalance'] ?? 0, 2),
             number_format($r['requestedSpending'] ?? 0, 2), number_format($r['spendingShortfall'] ?? 0, 2),
-            number_format($r['taxesPaid'] ?? 0, 2), number_format($r['taxShortfall'] ?? 0, 2)
+            number_format($r['taxesPaid'] ?? 0, 2), number_format($r['taxShortfall'] ?? 0, 2),
+            $r['fundingSource'] ?? '', number_format($r['netTaxAdjustedWealth'] ?? 0, 2),
+            number_format($r['earnedIncome'] ?? 0, 2), number_format($r['preTaxContribution'] ?? 0, 2),
+            number_format($r['conversionTaxPaid'] ?? 0, 2), number_format($r['conversionWithheld'] ?? 0, 2)
         ]);
     }
 }
@@ -103,13 +106,17 @@ if ($includeNiit) {
     rb_csv_row($out, ['Lifetime NIIT assessed — with conversion', number_format(sumField($withRows, 'niit'), 2)]);
     rb_csv_row($out, ['NIIT paid reduction', number_format($data['niitReduction'] ?? 0, 2)]);
 }
+foreach (['finalTraditionalAfterTax'=>'Ending Traditional (after-tax equivalent)', 'finalRothBalance'=>'Ending Roth', 'finalTaxableBalance'=>'Ending Taxable', 'finalAfterTaxEstate'=>'Ending Tax-Adjusted Wealth'] as $key=>$label) {
+    rb_csv_row($out, [$label, 'No Conversion', $data['withoutConversion'][$key] ?? 0, 'Selected Strategy', $data['withConversion'][$key] ?? 0]);
+}
+rb_csv_row($out, ['Net Tax-Adjusted Wealth Delta', ($data['withConversion']['finalAfterTaxEstate'] ?? 0)-($data['withoutConversion']['finalAfterTaxEstate'] ?? 0)]);
 rb_csv_row($out, []);
 
 $header = [
     'Scenario', 'Age', 'Year', 'Filing Status', 'Conversion', 'RMD', 'Social Security', 'Taxable Social Security', 'Portfolio Withdrawal', 'Taxable Brokerage Withdrawal', 'Realized Capital Gain',
     'Total Income', 'MAGI', 'Taxable Income', 'Federal Tax', 'IRMAA', 'NIIT',
     'All-In Tax', 'Cumulative All-In Tax', 'Cumulative All-In Tax (PV)',
-    'Funded Spending', 'Traditional IRA', 'Roth IRA', 'Taxable Brokerage', 'Requested Spending', 'Spending Shortfall', 'Taxes Paid', 'Unpaid Tax'
+    'Funded Spending', 'Traditional IRA', 'Roth IRA', 'Taxable Brokerage', 'Requested Spending', 'Spending Shortfall', 'Taxes Paid', 'Unpaid Tax', 'Funding Source', 'Net Tax-Adjusted Wealth', 'Earned Income', 'Pre-Tax Contribution', 'Incremental Conversion Tax', 'IRA Tax Withheld'
 ];
 rb_csv_row($out, $header);
 
