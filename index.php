@@ -969,7 +969,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <div class="popular-grid">
             <a class="tool-card" href="social-security-claiming-analyzer/"><h3>Social Security Claiming Analyzer</h3><p>Compare claiming ages and see how lifetime Social Security benefits change over time.</p><span class="tool-action">Open</span></a>
             <a class="tool-card" href="retirement-spending-checkup/"><h3>Retirement Spending &amp; On-Track Checkup</h3><p>Estimate a retirement budget from your current spending, factor in guaranteed income, and see whether your savings look on track using a simple withdrawal-rate rule of thumb.</p><span class="tool-action">Open</span></a>
-            <a class="tool-card" href="roth-conv/"><h3>Roth Conversion Calculator</h3><p>Analyze the benefits of converting traditional IRA funds to Roth, considering current vs future tax brackets, RMDs, and Medicare IRMAA thresholds.</p><span class="tool-action">Open</span></a>
+            <a class="tool-card" href="roth-conv/"><h3>Roth Conversion Calculator</h3><p>Compare Roth conversions while working or in retirement using fixed amounts or target tax brackets. See how tax-payment sources, Social Security timing, RMDs, Medicare IRMAA, and survivor taxes affect after-tax wealth.</p><span class="tool-action">Open</span></a>
             <a class="tool-card" href="plan-success/"><h3>Plan Success (Monte Carlo)</h3><p>Standalone stress test: portfolio, annual withdrawal, years, return, and volatility. Best for quick experiments; most users should start with Retirement Plan Builder instead.</p><span class="tool-action">Open</span></a>
           </div>
         </section>
@@ -999,7 +999,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <section class="goal-section">
             <div class="goal-heading"><div class="goal-icon" aria-hidden="true">TX</div><div><h2>Taxes and RMDs</h2><p>Plan around taxable withdrawals, Roth decisions, and required distributions before they surprise you.</p></div></div>
             <div class="tool-list">
-              <a class="tool-row" href="roth-conv/"><span><h3>Roth Conversion Calculator</h3><p>Analyze the benefits of converting traditional IRA funds to Roth, considering current vs future tax brackets, RMDs, and Medicare IRMAA thresholds.</p></span><span class="tool-action">Open</span></a>
+              <a class="tool-row" href="roth-conv/"><span><h3>Roth Conversion Calculator</h3><p>Compare Roth conversions while working or in retirement using fixed amounts or target tax brackets. See how tax-payment sources, Social Security timing, RMDs, Medicare IRMAA, and survivor taxes affect after-tax wealth.</p></span><span class="tool-action">Open</span></a>
               <a class="tool-row" href="rmd-impact/"><span><h3>RMD Impact</h3><p>Estimate how Required Minimum Distributions interact with your portfolio, taxes, and retirement income over time.</p></span><span class="tool-action">Open</span></a>
             </div>
           </section>
