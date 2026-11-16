@@ -437,6 +437,8 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
     .primary-tool p{margin:8px 0 0;color:var(--muted);font-size:15px;line-height:1.55;max-width:820px}
     .popular-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 20px}
     .tool-card{
+      color:inherit;
+      text-decoration:none;
       min-height:132px;
       padding:14px;
       border:1px solid var(--border);
