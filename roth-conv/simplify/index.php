@@ -93,6 +93,29 @@ $back_link_default_text = '← Full Roth conversion calculator';
                 </div>
             </div>
 
+            <h3>Spending</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
+                <div>
+                    <label for="spendingChoice" style="display:block;margin-bottom:5px;font-weight:600;">How much you spend each year</label>
+                    <select id="spendingChoice" style="width:100%;">
+                        <option value="none" selected>Only required withdrawals</option>
+                        <option value="dollars">A yearly dollar amount, in today’s dollars</option>
+                        <option value="percent">A percent of today’s IRA balance</option>
+                    </select>
+                    <small id="spendingHelp" style="color:#666;">Only the required withdrawals leave the IRA.</small>
+                </div>
+                <div id="yearlySpendingWrap" style="display:none;">
+                    <label for="yearlySpending" style="display:block;margin-bottom:5px;font-weight:600;">Yearly spending, in today’s dollars ($)</label>
+                    <input type="number" id="yearlySpending" value="0" min="0" step="any" style="width:100%;">
+                    <small style="color:#666;">This amount rises 2.5% a year. Social Security and pension count toward it.</small>
+                </div>
+                <div id="withdrawalPercentWrap" style="display:none;">
+                    <label for="withdrawalPercent" style="display:block;margin-bottom:5px;font-weight:600;">Percent of today’s IRA balance (%)</label>
+                    <input type="number" id="withdrawalPercent" value="4" min="0" max="20" step="0.1" style="width:100%;">
+                    <small style="color:#666;">4 means the first year of spending is 4% of today’s traditional IRA plus Roth IRA. That dollar amount then rises 2.5% a year.</small>
+                </div>
+            </div>
+
             <h3>The conversion</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>

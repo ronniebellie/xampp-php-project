@@ -20,6 +20,31 @@
     return field('taxPaymentSource').value === 'traditional';
   }
 
+  function spendingChoice() {
+    return field('spendingChoice').value;
+  }
+
+  function yearlySpending() {
+    if (spendingChoice() === 'dollars') return Math.max(0, Number(field('yearlySpending').value) || 0);
+    if (spendingChoice() === 'percent') {
+      const percent = Math.max(0, Number(field('withdrawalPercent').value) || 0);
+      const iras = (Number(field('traditionalIRA').value) || 0) + (Number(field('rothIRA').value) || 0);
+      return iras * percent / 100;
+    }
+    return 0;
+  }
+
+  function updateSpendingFields() {
+    const choice = spendingChoice();
+    field('yearlySpendingWrap').style.display = choice === 'dollars' ? 'block' : 'none';
+    field('withdrawalPercentWrap').style.display = choice === 'percent' ? 'block' : 'none';
+    field('spendingHelp').textContent = choice === 'dollars'
+      ? 'Social Security and pension count toward this spending. Required withdrawals count too. Anything still needed comes from the traditional IRA, then the Roth IRA.'
+      : choice === 'percent'
+        ? 'Social Security and pension count toward this spending. If they already cover it, no extra money is taken from the IRAs.'
+        : 'Only the required withdrawals leave the IRA.';
+  }
+
   function updateSpouseFields() {
     const married = isMarried();
     field('spouseAgeWrap').style.display = married ? 'block' : 'none';
@@ -63,9 +88,10 @@
       taxableReturnRate: 0,
       inflationRate: 2.5,
       discountRate: 0,
-      withdrawalMode: 'rate',
+      withdrawalMode: yearlySpending() > 0 ? 'target_after_tax' : 'rate',
       annualPortfolioWithdrawalRate: 0,
-      targetAfterTaxSpending: 0,
+      targetAfterTaxSpending: yearlySpending(),
+      withdrawalOrder: 'traditional_then_roth',
       targetMarginalRate: 12,
       taxPaymentSource: payFromIra() ? 'traditional' : 'taxable',
       taxableAccount: payFromIra() ? 0 : OUTSIDE_TAX_RESERVE,
@@ -86,7 +112,9 @@
         ? 'The tax on the conversion is taken out of the traditional IRA. Less than the amount you entered lands in the Roth IRA. That tax money is not put back into either IRA.'
         : 'The tax on the conversion is paid with other money, such as checking, savings, or a brokerage account. That money is not one of the balances you entered, and spending it does not create a taxable gain in this comparison.',
       'Income and tax brackets rise by 2.5% a year. A dollar of tax this year is counted the same as a dollar of tax later.',
-      'The balance chart is the traditional IRA plus the Roth IRA. It includes each year’s growth. Required withdrawals are already removed from the traditional IRA. Unspent Social Security and pension deposits are not added back in.',
+      'The balance chart is the traditional IRA plus the Roth IRA after each year’s growth. ' + (yearlySpending() > 0
+        ? 'Spending and required withdrawals have already left the accounts. Social Security and pension count toward the spending amount first.'
+        : 'Only required withdrawals have left the traditional IRA.') + ' This chart does not show that cash, and it does not invest it again.',
       'A taxable brokerage account, investment dividends, and one spouse dying first are not included. Use the full calculator for those.'
     ];
   }
@@ -189,9 +217,12 @@
     const withBalances = endingBalances(result.withConversion);
     const withoutBalances = endingBalances(result.withoutConversion);
     const savings = result.taxSavings;
-    const gapNote = payFromIra()
-      ? 'Part of that difference is tax taken out of the traditional IRA, and part is required withdrawals. Neither is invested again in this comparison.'
-      : 'Most of that difference is required withdrawals, which leave the traditional IRA and are not invested again in this comparison. The conversion tax is paid with other money, so it does not reduce these IRA balances.';
+    const spending = yearlySpending();
+    const gapNote = spending > 0
+      ? 'That difference includes spending and required withdrawals. Spending comes out of the traditional IRA first, then the Roth IRA, after Social Security and pension are counted. That cash is not invested again in this comparison.'
+      : payFromIra()
+        ? 'Part of that difference is tax taken out of the traditional IRA, and part is required withdrawals. Neither is invested again in this comparison.'
+        : 'Most of that difference is required withdrawals, which leave the traditional IRA and are not invested again in this comparison. The conversion tax is paid with other money, so it does not reduce these IRA balances.';
     const summary = 'At age ' + withBalances.age + ', the IRAs still hold ' + money(withBalances.total) + ' if you convert and ' + money(withoutBalances.total) + ' if you do not. ' + gapNote + ' Converting pays ' + comparePhrase(savings, ' less tax', ' more tax') + ' over this plan.';
     const crossover = result.breakEvenAge
       ? ' The converting path has a lower total tax bill starting at age ' + result.breakEvenAge + '.'
@@ -207,7 +238,9 @@
       + '<div><strong>Tax if you convert</strong><br>' + money(result.withConversion.totalTaxesPaid) + '</div>'
       + '<div><strong>Tax if you do not convert</strong><br>' + money(result.withoutConversion.totalTaxesPaid) + '</div>'
       + '</div></div>'
-      + '<div class="chart-section" style="margin-bottom:30px;"><h3>IRA balances over time</h3><p style="color:#444;">This is the traditional IRA plus the Roth IRA after each year’s growth. Required withdrawals have already left the traditional IRA. This chart does not show that cash, and it does not invest it again. Roth dollars can be withdrawn without federal income tax. Traditional dollars are still taxed when they come out.</p><div class="chart-wrapper"><canvas id="simpleBalanceChart"></canvas></div></div>'
+      + '<div class="chart-section" style="margin-bottom:30px;"><h3>IRA balances over time</h3><p style="color:#444;">' + (spending > 0
+        ? 'This is the traditional IRA plus the Roth IRA after each year’s growth. Spending and required withdrawals have already left the accounts. Social Security and pension count toward spending first. This chart does not show that cash, and it does not invest it again.'
+        : 'This is the traditional IRA plus the Roth IRA after each year’s growth. Required withdrawals have already left the traditional IRA. This chart does not show that cash, and it does not invest it again.') + ' Roth dollars can be withdrawn without federal income tax. Traditional dollars are still taxed when they come out.</p><div class="chart-wrapper"><canvas id="simpleBalanceChart"></canvas></div></div>'
       + '<div class="chart-section" style="margin-bottom:30px;"><h3>Total tax paid over time</h3><div class="chart-wrapper"><canvas id="simpleTaxChart"></canvas></div></div>'
       + '<div class="info-box"><h3>What this comparison leaves out</h3><ul>'
       + assumptions().map(function (line) { return '<li>' + line + '</li>'; }).join('')
@@ -225,8 +258,10 @@
   document.addEventListener('DOMContentLoaded', function () {
     updateSpouseFields();
     updatePaymentHelp();
+    updateSpendingFields();
     field('filingStatus').addEventListener('change', updateSpouseFields);
     field('taxPaymentSource').addEventListener('change', updatePaymentHelp);
+    field('spendingChoice').addEventListener('change', updateSpendingFields);
     field('simpleRothForm').addEventListener('submit', function (event) {
       event.preventDefault();
       try {
