@@ -24,8 +24,8 @@ rb_define('STRIPE_SECRET_KEY', $stripeValue('secret_key', 'SECRET_KEY'));
 rb_define('STRIPE_PRICE_MONTHLY', $stripeValue('price_monthly', 'PRICE_MONTHLY'));
 rb_define('STRIPE_PRICE_ANNUAL', $stripeValue('price_annual', 'PRICE_ANNUAL'));
 
-rb_define('CALCFORADVISORS_PRICE_MONTHLY', $stripe['calcforadvisors_price_monthly'] ?? rb_env('RB_CALCFORADVISORS_PRICE_MONTHLY'));
-rb_define('CALCFORADVISORS_PRICE_ANNUAL', $stripe['calcforadvisors_price_annual'] ?? rb_env('RB_CALCFORADVISORS_PRICE_ANNUAL'));
+rb_define('CALCFORADVISORS_PRICE_MONTHLY', $stripeValue('calcforadvisors_price_monthly', 'CALCFORADVISORS_PRICE_MONTHLY'));
+rb_define('CALCFORADVISORS_PRICE_ANNUAL', $stripeValue('calcforadvisors_price_annual', 'CALCFORADVISORS_PRICE_ANNUAL'));
 
 // Journey Premium Price/Product IDs from /etc/ronbelisle/config.php (or env).
 // Prefer stripe.journey_* config keys; RB_JOURNEY_* / JOURNEY_* env fallbacks also accepted.
@@ -48,7 +48,7 @@ rb_define(
         ?? rb_env('JOURNEY_STRIPE_ANNUAL_PRICE_ID')
 );
 
-rb_define('STRIPE_WEBHOOK_SECRET', $stripe['webhook_secret'] ?? rb_env('RB_STRIPE_WEBHOOK_SECRET'));
+rb_define('STRIPE_WEBHOOK_SECRET', $stripeTestMode ? $stripeValue('webhook_secret', 'WEBHOOK_SECRET') : ($stripe['webhook_secret'] ?? rb_env('RB_STRIPE_WEBHOOK_SECRET')));
 // Optional dedicated signing secret for /stripe/webhook.php; falls back to STRIPE_WEBHOOK_SECRET.
 rb_define(
     'JOURNEY_STRIPE_WEBHOOK_SECRET',

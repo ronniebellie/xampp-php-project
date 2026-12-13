@@ -23,6 +23,9 @@ function calcforadvisors_require_login() {
         if (!is_string($path) || $path === '' || $path[0] !== '/' || strpos($path, '//') === 0) {
             $path = '/account.php';
         }
+        if ($path === '/create-checkout-session.php' && in_array($_GET['plan'] ?? '', ['annual', 'monthly'], true)) {
+            $path .= '?plan=' . $_GET['plan'];
+        }
         $_SESSION['calcforadvisors_redirect_after_login'] = $path;
         header('Location: login.php');
         exit;

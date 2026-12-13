@@ -34,21 +34,33 @@ function cfa_start_checkout(CfaSqlSubscriptionStore $store, int $accountId, stri
         if (!$owner || (int) $owner['id'] !== $accountId) throw new RuntimeException('Customer identity mismatch');
         $previous = $store->query('SELECT * FROM cfa_checkout_sessions WHERE subscriber_id=? ORDER BY created_at DESC, request_id DESC LIMIT 1', [$accountId]);
         $pending = $previous[0] ?? null;
+        $carry = null;
         if ($pending && !empty($pending['stripe_session_id'])) {
             $session = $api['session']($pending['stripe_session_id']);
             if (($session['customer'] ?? '') !== $customer) throw new RuntimeException('Session identity mismatch');
-            if (($session['status'] ?? '') === 'open') return (string) $session['url'];
+            if (($session['status'] ?? '') === 'open') {
+                if ($pending['plan'] === $plan) return (string) $session['url'];
+                // Never leave two payable sessions open when changing plans.
+                $session = $api['expire']($pending['stripe_session_id']);
+                if (($session['id'] ?? '') !== $pending['stripe_session_id'] || ($session['status'] ?? '') !== 'expired') {
+                    throw new RuntimeException('Previous checkout still pending');
+                }
+            }
             if (($session['status'] ?? '') === 'complete') {
                 $sessionSub = cfa_stripe_id($session['subscription'] ?? null, 'sub');
                 $completed = $api['subscription']($sessionSub);
                 if (!in_array($completed['status'] ?? '', ['canceled','incomplete_expired'], true)) return $base . '/account.php?msg=sync_pending';
             } elseif (($session['status'] ?? '') !== 'expired') throw new RuntimeException('Unknown checkout state');
+            if ($session['status'] === 'expired' && ($pending['trial_end'] ?? 0) >= time() + 172800) {
+                $carry = cfa_checkout_trial_end($row, false, time());
+                if ($carry !== null) $carry = min($carry, (int) $pending['trial_end']);
+            }
             $pending = null;
         }
         if ($pending === null) {
-            $pending = ['request_id' => bin2hex(random_bytes(24)), 'plan' => $plan, 'trial_end' => cfa_checkout_trial_end($row, (bool) $previous, time())];
-            $store->query('INSERT INTO cfa_checkout_sessions (request_id,subscriber_id,stripe_customer_id,plan,trial_end) VALUES (?,?,?,?,?)',
-                [$pending['request_id'],$accountId,$customer,$plan,$pending['trial_end']]);
+            $pending = ['request_id' => bin2hex(random_bytes(24)), 'plan' => $plan, 'trial_end' => $carry ?? cfa_checkout_trial_end($row, (bool) $previous, time())];
+            $store->query('INSERT INTO cfa_checkout_sessions (request_id,subscriber_id,stripe_customer_id,plan,trial_end,created_at) VALUES (?,?,?,?,?,GREATEST(UTC_TIMESTAMP(),DATE_ADD(?, INTERVAL 1 SECOND)))',
+                [$pending['request_id'],$accountId,$customer,$plan,$pending['trial_end'],$previous[0]['created_at'] ?? '2000-01-01 00:00:00']);
         } else {
             // Never reuse an uncertain idempotency key after Stripe's retention window.
             if (strtotime($pending['created_at'] . ' UTC') < time() - 82800 || $pending['plan'] !== $plan) throw new RuntimeException('Pending checkout requires reconciliation');

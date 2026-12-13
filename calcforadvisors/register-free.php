@@ -10,6 +10,7 @@ calcforadvisors_session_start();
 require_once __DIR__ . '/auth_helpers.php';
 require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
 
+require_once CALCFORADVISORS_INCLUDES . '/calculator_catalog.php';
 $error = '';
 $msg = $_GET['msg'] ?? '';
 
@@ -154,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a href="index.html" class="home-link">← Back to calcforadvisors.com</a>
         <div class="logo">
             <h1>Try Free for 30 Days</h1>
-            <p>Your logo and firm name on a shareable page with 14 retirement calculators. Core tools without <a href="https://ronbelisle.com/premium.html" target="_blank" rel="noopener">Premium</a> features. No credit card required.</p>
+            <p>Your logo and firm name on a shareable page with <?php echo count(rb_advisor_calculators()); ?> retirement calculators. Core tools without <a href="https://ronbelisle.com/premium.html" target="_blank" rel="noopener">Premium</a> features. No credit card required.</p>
         </div>
         <?php if ($error): ?>
             <div class="error"><?php echo $error; ?></div>

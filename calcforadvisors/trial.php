@@ -1,6 +1,6 @@
 <?php
 /**
- * Public white-label trial page for free subscribers.
+ * Public white-label trial page for eligible subscribers.
  * URL: trial.php?s=SLUG — shows logo, firm name, and fixed calculator subset.
  */
 require_once __DIR__ . '/includes/init.php';
@@ -21,7 +21,7 @@ if (empty($slug)) {
     $stmt->bind_param('s', $slug);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
-    if (!$row || $row['plan'] !== 'free') {
+    if (!$row) {
         $notFound = true;
     } else {
         $firmName = $row['firm_name'] ?? '';
@@ -44,7 +44,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
   <?php include __DIR__ . '/includes/social-metadata.php'; ?>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?php echo $notFound || $trialExpired ? 'Trial' : htmlspecialchars($firmName); ?> - calcforadvisors.com</title>
+  <title><?php echo $notFound || $trialExpired ? 'Calculators' : htmlspecialchars($firmName); ?> - calcforadvisors.com</title>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -106,14 +106,14 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
 
 <?php if ($notFound): ?>
   <div class="error-box">
-    <h2>Trial link not found</h2>
-    <p>This trial link is invalid or has been removed.</p>
+    <h2>Page not found</h2>
+    <p>This link is invalid or has been removed.</p>
     <a href="index.html">Go to calcforadvisors.com</a>
   </div>
 <?php elseif ($trialExpired): ?>
   <div class="error-box">
-    <h2>Trial has ended</h2>
-    <p><?php echo htmlspecialchars($firmName ?: 'This'); ?>’s 30-day white-label trial has expired. Upgrade to a paid plan for ongoing access.</p>
+    <h2>Page unavailable</h2>
+    <p>This calculator page is currently unavailable.</p>
     <a href="index.html#pricing">View pricing</a>
   </div>
 <?php else: ?>
@@ -158,7 +158,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
 
 
   <footer>
-    Calculators powered by <a href="https://ronbelisle.com" style="color:#94a3b8;">ronbelisle.com</a> · 30-day trial from <a href="index.html" style="color:#94a3b8;">calcforadvisors.com</a>
+    Calculators powered by <a href="https://ronbelisle.com" style="color:#94a3b8;">ronbelisle.com</a> · <a href="index.html" style="color:#94a3b8;">calcforadvisors.com</a>
   </footer>
 
 

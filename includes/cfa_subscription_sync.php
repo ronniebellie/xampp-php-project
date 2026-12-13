@@ -130,6 +130,13 @@ function cfa_process_subscription_event(CfaSubscriptionStore $store, array $even
         }
         if ($row === null) {
             if ($owner !== null && !empty($owner['stripe_subscription_id'])) return $finish('retired_or_unbound_subscription');
+            // A zero-dollar opening trial invoice can arrive before Checkout.
+            // Only the bound checkout can grant access. Keep retries for actual payments.
+            if ($type === 'invoice.paid' && ($object['billing_reason'] ?? '') === 'subscription_create'
+                && ($object['amount_paid'] ?? null) === 0 && ($sub['status'] ?? '') === 'trialing'
+                && $owner !== null && ($object['customer'] ?? '') === $customer) {
+                return $finish('awaiting_checkout');
+            }
             // A subscription event preceding checkout must be retried, not
             // provisioned via email or a user-controlled metadata identifier.
             throw new RuntimeException('Subscription requires bound checkout or existing identity');

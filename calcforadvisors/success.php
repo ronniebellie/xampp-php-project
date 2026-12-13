@@ -25,27 +25,26 @@ $trialActive = false;
 
 try {
     $session = \Stripe\Checkout\Session::retrieve(
-        $session_id,
-        ['expand' => ['subscription']]
+        ['id' => $session_id, 'expand' => ['subscription']]
     );
     if ($session->status !== 'complete') {
         throw new Exception('Checkout was not completed.');
     }
     if ($session->mode === 'subscription') {
-        // Free trial: Stripe often leaves payment_status unpaid until the first charge
-        if (!in_array($session->payment_status, ['paid', 'unpaid'], true)) {
+        if (!in_array($session->payment_status, ['paid', 'no_payment_required'], true)) {
             throw new Exception('Subscription could not be confirmed.');
         }
         $sub = $session->subscription;
-        if (is_object($sub) && isset($sub->status) && $sub->status === 'trialing') {
+        if (!in_array($sub->status ?? '', ['active', 'trialing'], true)) throw new Exception('Subscription pending.');
+        if ($sub->status === 'trialing') {
             $trialActive = true;
         }
-    } elseif ($session->payment_status !== 'paid') {
+    } else {
         throw new Exception('Payment was not completed.');
     }
     $plan = $session->metadata->plan ?? 'subscription';
 } catch (Exception $e) {
-    $error = $e->getMessage();
+    $error = 'We could not confirm your subscription. Check your account before trying again.';
 }
 ?>
 <!DOCTYPE html>
@@ -105,10 +104,10 @@ try {
             <p>Your calcforadvisors subscription is now active.</p>
             <?php if (!empty($trialActive)): ?>
             <p style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px 14px;color:#166534;">
-                You’re in a <strong>30-day free trial</strong>. Your payment method is on file; you won’t be charged until the trial ends. You can cancel anytime from the billing portal.
+                Your original trial continues until the billing date shown at checkout. You can cancel anytime from the billing portal.
             </p>
             <?php endif; ?>
-            <p>Please contact support to set up your account and access your subscriber dashboard.</p>
+            <p><a href="account.php" class="cta">Go to your account</a></p>
             <p style="margin-top: 16px; font-size: 14px;"><a href="index.html" style="color: #2c5282;">Return to calcforadvisors.com</a></p>
         <?php endif; ?>
     </div>

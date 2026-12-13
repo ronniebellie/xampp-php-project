@@ -1,52 +1,9 @@
-# Stripe Webhook Setup for calcforadvisors
+# CalcForAdvisors subscription events
 
-The webhook handler records new subscribers and subscription changes in the database.
+Use the existing enabled Stripe endpoint at `https://calcforadvisors.com/stripe-webhook.php` for production. Keep test events on a separate sandbox host and database. Apply the advisor migrations in `sql/migrations` before enabling events.
 
-## 1. Create the database table
+Enable checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, customer.subscription.paused, customer.subscription.resumed, invoice.paid and invoice.payment_failed. The handler verifies the signature and retrieves the current subscription before updating access.
 
-Run the SQL once in your database (phpMyAdmin or mysql CLI):
+From a private checkout with Composer dependencies installed, run `php scripts/cfa-webhook-events.php test --check` with RB_STRIPE_MODE=test, RB_CALCFORADVISORS_BASE_URL set to the sandbox HTTPS origin and RB_STRIPE_TEST_SECRET_KEY set securely. Configure RB_STRIPE_TEST_WEBHOOK_SECRET, RB_STRIPE_TEST_CALCFORADVISORS_PRICE_MONTHLY and RB_STRIPE_TEST_CALCFORADVISORS_PRICE_ANNUAL on the sandbox application. Use the signing secret for that specific endpoint.
 
-```bash
-mysql -u root -p ronbelisle_premium < sql/create_calcforadvisors_subscribers_table.sql
-```
-
-Or copy the contents of `sql/create_calcforadvisors_subscribers_table.sql` and run it in phpMyAdmin.
-
-## 2. Add the webhook secret to stripe_config.php
-
-1. In Stripe Dashboard, go to **Developers** → **Webhooks**.
-2. Click **Add endpoint**.
-3. **Endpoint URL:** `https://calcforadvisors.com/stripe-webhook.php`
-4. **Events to listen for:**
-   - `checkout.session.completed`
-   - `customer.subscription.deleted`
-   - `invoice.payment_failed`
-5. Click **Add endpoint**.
-6. Copy the **Signing secret** (starts with `whsec_`).
-7. In `includes/stripe_config.php`, set:
-   ```php
-   define('STRIPE_WEBHOOK_SECRET', 'whsec_your_actual_secret');
-   ```
-
-## 3. Test mode vs live mode
-
-- **Test mode:** Create a webhook endpoint while in the sandbox and use the test signing secret.
-- **Live mode:** Create a separate webhook endpoint (or switch to live) and use the live signing secret.
-
-You need different `STRIPE_WEBHOOK_SECRET` values for test and live. Update `stripe_config.php` when switching.
-
-## 4. Local testing with Stripe CLI
-
-```bash
-stripe listen --forward-to localhost/calcforadvisors/stripe-webhook.php
-```
-
-Stripe will show a temporary signing secret (e.g. `whsec_...`). Use that in `stripe_config.php` for local testing.
-
-## Events handled
-
-| Event                      | Action                                                      |
-|----------------------------|-------------------------------------------------------------|
-| `checkout.session.completed` | Insert or update subscriber (email, plan, status)           |
-| `customer.subscription.deleted` | Set status to `canceled`                                   |
-| `invoice.payment_failed`   | Set status to `past_due` for follow-up                      |
+The check exits with code 2 for missing events. Use --apply only after checking the target. This preserves all selected events and reads back the configuration. Live mode requires a separate explicit live invocation with production credentials. Verify successful event delivery separately.

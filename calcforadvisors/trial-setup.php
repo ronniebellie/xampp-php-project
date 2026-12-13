@@ -1,13 +1,15 @@
 <?php
 /**
- * Trial setup for free subscribers: firm name, logo URL.
- * Generates shareable trial page link (30-day white-label trial).
+ * Branding setup for eligible subscribers: firm name, logo URL.
+ * Generates shareable branded page link.
  */
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/session_bootstrap.php';
 calcforadvisors_session_start();
 require_once __DIR__ . '/auth_helpers.php';
 require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
+
+require_once CALCFORADVISORS_INCLUDES . '/stripe_config.php';
 
 // One-time token login (Safari Private mode: cookies may be blocked on redirect)
 $token = trim($_GET['token'] ?? '');
@@ -35,27 +37,24 @@ if (empty($_SESSION['calcforadvisors_subscriber_id'])) {
 }
 
 $sub = calcforadvisors_get_subscriber();
-if ($sub['plan'] !== 'free') {
+$trialExpired = !cfa_evaluate_advisor_entitlement($sub)['portal_available'];
+if ($trialExpired && $sub['plan'] !== 'free') {
     header('Location: account.php');
     exit;
 }
 
-// Fetch trial data from DB (created_at for window; firm_name, logo_url, banner_url, trial_slug for form/trial URL)
+// Fetch trial data from DB (firm_name, logo_url, banner_url, trial_slug for form/trial URL)
 $firmName = '';
 $logoUrl = '';
 $bannerUrl = '';
 $trialSlug = '';
-$createdAt = null;
-$stmt = $conn->prepare('SELECT firm_name, logo_url, banner_url, trial_slug, created_at FROM calcforadvisors_subscribers WHERE id = ?');
+$stmt = $conn->prepare('SELECT firm_name, logo_url, banner_url, trial_slug FROM calcforadvisors_subscribers WHERE id = ?');
 $stmt->bind_param('i', $sub['id']);
 $stmt->execute();
-$stmt->bind_result($firmName, $logoUrl, $bannerUrl, $trialSlug, $createdAt);
+$stmt->bind_result($firmName, $logoUrl, $bannerUrl, $trialSlug);
 $stmt->fetch();
 $stmt->close();
 
-$created = $createdAt ? strtotime($createdAt) : time();
-$trialEnds = $created + (30 * 86400);
-$trialExpired = time() > $trialEnds;
 
 $error = '';
 $msg = $_GET['msg'] ?? '';
@@ -135,7 +134,7 @@ $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Set Up Your Trial - calcforadvisors.com</title>
+    <title>Set Up Your Branded Page - calcforadvisors.com</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; min-height: 100vh; padding: 20px; }
@@ -159,15 +158,15 @@ $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
     <div class="container">
         <a href="account.php" class="back">← Back to account</a>
         <div class="card">
-            <h2>30-Day White-Label Trial</h2>
+            <h2>Your branded page</h2>
             <?php if ($msg === 'welcome'): ?>
-                <p style="background: #d1fae5; color: #065f46; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 14px;">Welcome! Add your firm details below to get your shareable trial page.</p>
+                <p style="background: #d1fae5; color: #065f46; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 14px;">Welcome! Add your firm details below to get your shareable branded page.</p>
             <?php endif; ?>
             <?php if ($trialExpired): ?>
                 <p class="expired">Your trial has ended. Upgrade to a paid plan for ongoing white-label access.</p>
                 <a href="index.html#pricing" class="btn">Upgrade to paid</a>
             <?php else: ?>
-                <p style="color: #64748b; margin-bottom: 20px;">Add your firm name and logo. You'll get a shareable link to your branded calculator page for 30 days.</p>
+                <p style="color: #64748b; margin-bottom: 20px;">Add your firm name and logo. You'll get a shareable link to your branded calculator page while your trial or subscription is active.</p>
                 <?php if ($error): ?><div class="error"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
                 <form method="POST">
                     <?php echo calcforadvisors_csrf_field(); ?>
@@ -180,10 +179,10 @@ $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
                     <label for="custom_slug">Custom URL slug (optional)</label>
                     <input type="text" id="custom_slug" name="custom_slug" value="<?php echo htmlspecialchars($trialSlug ?? ''); ?>" placeholder="e.g. smith-retirement" pattern="[a-zA-Z0-9-]+" maxlength="32" style="text-transform: lowercase;">
                     <p style="font-size: 13px; color: #64748b; margin-top: -8px; margin-bottom: 16px;">Letters, numbers, hyphens only. Your link: calcforadvisors.com/trial.php?s=<em>your-slug</em></p>
-                    <button type="submit" class="btn">Save & get trial link</button>
+                    <button type="submit" class="btn">Save & get branded link</button>
                 </form>
                 <?php if ($trialUrl): ?>
-                    <p style="margin-top: 20px; font-weight: 600;">Your trial page:</p>
+                    <p style="margin-top: 20px; font-weight: 600;">Your branded page:</p>
                     <div class="trial-url"><a href="<?php echo htmlspecialchars($trialUrl); ?>" target="_blank"><?php echo htmlspecialchars($trialUrl); ?></a></div>
                 <?php endif; ?>
             <?php endif; ?>

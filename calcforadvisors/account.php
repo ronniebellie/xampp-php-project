@@ -9,6 +9,7 @@ require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
 calcforadvisors_require_login();
 $sub = calcforadvisors_get_subscriber();
 require_once CALCFORADVISORS_INCLUDES . '/calculator_catalog.php';
+require_once CALCFORADVISORS_INCLUDES . '/stripe_config.php';
 $entitlement = cfa_evaluate_advisor_entitlement($sub);
 $billingAvailable = cfa_billing_customer($sub, (int) $sub['id']) !== null;
 
@@ -20,18 +21,16 @@ if ($billingError) {
 
 $trialSlug = '';
 $trialUrl = '';
-$trialExpired = false;
-if ($sub['plan'] === 'free') {
-    $stmt = $conn->prepare('SELECT trial_slug, created_at FROM calcforadvisors_subscribers WHERE id = ?');
+$trialExpired = !$entitlement['portal_available'];
+if (!$trialExpired) {
+    $stmt = $conn->prepare('SELECT trial_slug FROM calcforadvisors_subscribers WHERE id = ?');
     $stmt->bind_param('i', $sub['id']);
     $stmt->execute();
-    $stmt->bind_result($trialSlug, $createdAt);
+    $stmt->bind_result($trialSlug);
     $stmt->fetch();
     $stmt->close();
     $baseUrl = defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.com';
     $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
-    $created = $createdAt ? strtotime($createdAt) : time();
-    $trialExpired = time() > ($created + (30 * 86400));
 }
 $conn->close();
 ?>
@@ -111,7 +110,7 @@ $conn->close();
             <div class="message">Billing management is for paid subscribers. <a href="index.html#pricing">Upgrade</a> to manage your subscription.</div>
         <?php endif; ?>
         <?php if ($msg === 'trial_updated'): ?>
-            <div class="message">Your trial page has been updated.</div>
+            <div class="message">Your branded page has been updated.</div>
         <?php endif; ?>
         <?php if ($billingError): ?>
             <div class="error">Billing error: <?php echo htmlspecialchars($billingError); ?></div>
@@ -133,17 +132,17 @@ $conn->close();
             <?php endif; ?>
         </div>
 
-        <?php if ($sub['plan'] === 'free'): ?>
+        <?php if (!$trialExpired || $sub['plan'] === 'free'): ?>
         <div class="card">
-            <h2>30-Day White-Label Trial</h2>
-            <p>Add your firm name and logo to get a shareable branded page with links to <?php echo count(rb_advisor_calculators()); ?> retirement calculators. Valid for 30 days from sign-up. Calculators open on RonBelisle.com; Premium features require eligible sign-in.</p>
+            <h2>Your branded page</h2>
+            <p>Add your firm name and logo to get a shareable branded page with links to <?php echo count(rb_advisor_calculators()); ?> retirement calculators. Calculators open on RonBelisle.com; Premium features require eligible sign-in.</p>
             <?php if ($trialExpired): ?>
                 <p style="color: #dc2626; font-weight: 600;">Your trial has ended. Upgrade for ongoing white-label access.</p>
                 <a href="index.html#pricing" class="btn">Upgrade to paid</a>
             <?php else: ?>
-                <a href="trial-setup.php" class="btn"><?php echo $trialSlug ? 'Manage trial page' : 'Set up trial page'; ?></a>
+                <a href="trial-setup.php" class="btn"><?php echo $trialSlug ? 'Manage branded page' : 'Set up branded page'; ?></a>
                 <?php if ($trialUrl): ?>
-                    <p style="margin-top: 16px; font-size: 14px;">Your trial page: <a href="<?php echo htmlspecialchars($trialUrl); ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($trialUrl); ?></a></p>
+                    <p style="margin-top: 16px; font-size: 14px;">Your branded page: <a href="<?php echo htmlspecialchars($trialUrl); ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($trialUrl); ?></a></p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
