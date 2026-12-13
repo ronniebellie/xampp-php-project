@@ -66,13 +66,14 @@ $isPremium = has_premium_access();
                     <input type="number" id="currentAge" value="60" min="18" max="100" required style="width: 100%;">
                 </div>
                 <div>
-                    <label for="retirementAge" style="display: block; margin-bottom: 5px; font-weight: 600;">Retirement Age (leave blank if already retired)</label>
-                    <input type="number" id="retirementAge" value="" placeholder="Optional" style="width: 100%;">
-                    <small style="color: #666;">Leave blank if you're already retired</small>
+                    <label for="retirementAge" style="display: block; margin-bottom: 5px; font-weight: 600;">Retirement Age</label>
+                    <input type="number" id="retirementAge" value="" placeholder="Blank if already retired" style="width: 100%;">
+                    <small style="color: #666;">Leave blank if you are already retired. If you are still working, enter the age when paychecks stop.</small>
                 </div>
                 <div>
-                    <label for="lifeExpectancy" style="display: block; margin-bottom: 5px; font-weight: 600;">Primary Life Expectancy</label>
+                    <label for="lifeExpectancy" style="display: block; margin-bottom: 5px; font-weight: 600;">Your Life Expectancy</label>
                     <input type="number" id="lifeExpectancy" value="90" min="60" max="120" required style="width: 100%;">
+                    <small style="color: #666;">If “One Spouse Dies First” below is unchecked and Your Death Age is 0, the plan stops at this age. If you use that section, the plan can continue until your spouse’s life expectancy.</small>
                 </div>
                 <div>
                     <label for="filingStatus" style="display: block; margin-bottom: 5px; font-weight: 600;">Filing Status</label>
@@ -104,24 +105,38 @@ $isPremium = has_premium_access();
                 </div>
                 <input type="hidden" id="currentIncome" value="0">
                 <div>
-                    <label for="otherOrdinaryIncome" style="display: block; margin-bottom: 5px; font-weight: 600;">Other Annual Ordinary Income ($)</label>
+                    <label for="otherOrdinaryIncome" style="display: block; margin-bottom: 5px; font-weight: 600;">Pension or Other Taxable Income ($)</label>
                     <input type="number" id="otherOrdinaryIncome" value="0" min="0" step="any" style="width: 100%;">
-                    <small style="color: #666;">Pensions or other ongoing taxable ordinary income. Exclude earned income entered separately. Exclude Social Security and retirement withdrawals.</small>
+                    <small id="otherOrdinaryIncomeHelp" style="color: #666;">Pension or similar income that is taxed like wages. Do not include Social Security, IRA withdrawals, or Roth conversions.</small>
                 </div>
             </div>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;"><div><label for="earnedIncome" style="display:block;font-weight:600;">Current Earned Income ($)</label><input type="number" id="earnedIncome" value="0" min="0" max="100000000" style="width:100%;"><small>Wages stop at retirement age.</small></div><div><label for="annualPreTaxContribution" style="display:block;font-weight:600;">Annual Pre-Tax 401(k)/IRA Contribution ($)</label><input type="number" id="annualPreTaxContribution" value="0" min="0" max="100000000" style="width:100%;"><small>Deducted from wages and added to Traditional while working. Enter an eligible contribution amount; capped at earned income.</small></div></div>
+            <p id="workIncomeRetiredNote" style="display:none; margin: -8px 0 25px; padding: 12px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; color:#334155; font-size:14px; line-height:1.45;">
+                Wages and 401(k) contributions are skipped because you are already retired. Enter a retirement age above your current age only if you are still working and want those included.
+            </p>
+            <div id="workIncomeWrap" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:15px; margin-bottom:25px;">
+                <div>
+                    <label for="earnedIncome" style="display:block; margin-bottom:5px; font-weight:600;">Current Wages ($)</label>
+                    <input type="number" id="earnedIncome" value="0" min="0" max="100000000" style="width:100%;">
+                    <small style="color:#666;">Pay from a job, before retirement. This income stops at the retirement age above.</small>
+                </div>
+                <div>
+                    <label for="annualPreTaxContribution" style="display:block; margin-bottom:5px; font-weight:600;">Annual Traditional 401(k)/IRA Contribution ($)</label>
+                    <input type="number" id="annualPreTaxContribution" value="0" min="0" max="100000000" style="width:100%;">
+                    <small style="color:#666;">Money from those wages that goes into a traditional 401(k) or IRA each year, while you are still working. It cannot be more than your wages.</small>
+                </div>
+            </div>
             <h3 style="margin-top: 30px;">Social Security and Taxable Brokerage</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
-                <div><label for="socialSecuritySelf" style="display:block;margin-bottom:5px;font-weight:600;">Your Annual Social Security ($)</label><input type="number" id="socialSecuritySelf" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Gross annual benefit at your chosen claiming age, in today’s dollars; no automatic claiming-age adjustment.</small></div>
-                <div><label for="socialSecuritySpouse" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Annual Social Security ($)</label><input type="number" id="socialSecuritySpouse" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">After a modeled death, the survivor receives the higher benefit, not both.</small></div>
+                <div><label for="socialSecuritySelf" style="display:block;margin-bottom:5px;font-weight:600;">Your Annual Social Security ($)</label><input type="number" id="socialSecuritySelf" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Enter the Social Security amount before Medicare is withheld. Do not enter the smaller deposit after Medicare Part B or Part D is taken out. The calculator taxes this full amount and does not subtract the standard Medicare premium. Any extra IRMAA charge is added separately in the Medicare section below. Choosing a later claiming age below does not increase this dollar amount. Enter the benefit you will actually receive at that claiming age.</small></div>
+                <div><label for="socialSecuritySpouse" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Annual Social Security ($)</label><input type="number" id="socialSecuritySpouse" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Enter the Social Security amount before Medicare is withheld. Choosing a later claiming age below does not increase this dollar amount. After a modeled death, the survivor keeps the higher of the two benefits, not both.</small></div>
                 <div><label for="taxableAccount" style="display:block;margin-bottom:5px;font-weight:600;">Taxable Brokerage Balance ($)</label><input type="number" id="taxableAccount" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Non-retirement investments available for spending or conversion taxes.</small></div>
                 <div><label for="taxableCostBasis" style="display:block;margin-bottom:5px;font-weight:600;">Taxable Brokerage Cost Basis ($)</label><input type="number" id="taxableCostBasis" value="0" min="0" step="any" style="width:100%;"><small style="color:#666;">Used to estimate capital gains when brokerage assets are sold.</small></div>
                 <div><label for="annualOrdinaryInvestmentIncome" style="display:block;margin-bottom:5px;font-weight:600;">Annual Taxable Interest/Ordinary Dividends ($)</label><input type="number" id="annualOrdinaryInvestmentIncome" value="0" min="0" step="any" style="width:100%;"></div>
                 <div><label for="annualLongTermGains" style="display:block;margin-bottom:5px;font-weight:600;">Annual Qualified Dividends/Long-Term Gains ($)</label><input type="number" id="annualLongTermGains" value="0" min="0" step="any" style="width:100%;"></div>
             </div>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;"><div><label for="socialSecurityClaimingAge" style="display:block;font-weight:600;">Social Security Claiming Age</label><input type="number" id="socialSecurityClaimingAge" value="62" min="62" max="70" style="width:100%;"><small></small></div><div><label for="spouseClaimingAge" style="display:block;font-weight:600;">Spouse Claiming Age</label><input type="number" id="spouseClaimingAge" value="62" min="62" max="70" style="width:100%;"><small></small></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;"><div><label for="socialSecurityClaimingAge" style="display:block;font-weight:600;">Social Security Claiming Age</label><input type="number" id="socialSecurityClaimingAge" value="62" min="62" max="70" style="width:100%;"><small style="color:#666;">This only decides when the dollar amount above starts. It does not raise or lower that amount.</small></div><div><label for="spouseClaimingAge" style="display:block;font-weight:600;">Spouse Claiming Age</label><input type="number" id="spouseClaimingAge" value="62" min="62" max="70" style="width:100%;"><small style="color:#666;">This only decides when the spouse’s dollar amount above starts. It does not raise or lower that amount.</small></div></div>
             <h3 style="margin-top: 18px;">Spending from your portfolio (optional)</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>
@@ -155,12 +170,12 @@ $isPremium = has_premium_access();
                 <div><label for="taxPaymentSource" style="display:block;margin-bottom:5px;font-weight:600;">Pay Conversion Tax From</label><select id="taxPaymentSource" style="width:100%;"><option value="taxable" selected>Outside Taxable Cash/Brokerage</option><option value="roth">Roth IRA</option><option value="traditional">Withhold From IRA (net conversion)</option></select></div>
             </div>
 
-            <h3 style="margin-top: 30px;">Survivor / Widow Scenario</h3>
-            <label><input type="checkbox" id="modelLongevity"> Model both spouses’ life expectancies (joint returns)</label>
-            <p>Uses the longer remaining lifetime; switches to Single the year after the first death. The combined IRA is treated as survivor-owned. Legacy death-age override below takes precedence for the primary.</p>
+            <h3 style="margin-top: 30px;">Optional: One Spouse Dies First</h3>
+            <label><input type="checkbox" id="modelLongevity"> Keep the plan going until the second spouse dies</label>
+            <p>Leave this unchecked, and leave Your Death Age at 0, to use only Your Life Expectancy at the top. Check this box to continue until whichever spouse lives longer. Your Life Expectancy at the top is still your lifespan. Spouse Life Expectancy is your spouse’s. After the first death, the tax return changes from joint to single the next year.</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:25px;">
-                <div><label for="deathAge" style="display:block;margin-bottom:5px;font-weight:600;">Assumed Your Death Age (0 = none)</label><input type="number" id="deathAge" value="0" min="0" max="120" style="width:100%;"><small style="color:#666;">The model files jointly in the year of death and switches the spouse to single the following year.</small></div>
-                <div><label for="survivorLifeExpectancy" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Life Expectancy</label><input type="number" id="survivorLifeExpectancy" value="95" min="60" max="120" style="width:100%;"></div>
+                <div><label for="deathAge" style="display:block;margin-bottom:5px;font-weight:600;">Your Death Age, if sooner (0 = use the age at the top)</label><input type="number" id="deathAge" value="0" min="0" max="120" style="width:100%;"><small style="color:#666;">Leave at 0 in almost every case. Enter an age only to test dying before Your Life Expectancy. That year is still a joint return. The survivor files single the following year, and the plan can continue to the spouse’s life expectancy.</small></div>
+                <div><label for="survivorLifeExpectancy" style="display:block;margin-bottom:5px;font-weight:600;">Spouse Life Expectancy</label><input type="number" id="survivorLifeExpectancy" value="95" min="60" max="120" style="width:100%;"><small style="color:#666;">Used only if the box above is checked, or if Your Death Age is filled in. This is not a second copy of Your Life Expectancy.</small></div>
                 <div><label for="survivorSpendingPercent" style="display:block;margin-bottom:5px;font-weight:600;">Survivor Spending (% of Joint)</label><input type="number" id="survivorSpendingPercent" value="75" min="0" max="100" step="any" style="width:100%;"></div>
                 <div><label for="survivorIncomePercent" style="display:block;margin-bottom:5px;font-weight:600;">Other Income Continuing to Survivor (%)</label><input type="number" id="survivorIncomePercent" value="100" min="0" max="100" step="any" style="width:100%;"></div>
             </div>

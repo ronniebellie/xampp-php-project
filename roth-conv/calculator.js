@@ -1324,9 +1324,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function updateIncomeCopy() {
+        const retired = isAlreadyRetired();
+        const workWrap = document.getElementById('workIncomeWrap');
+        const workNote = document.getElementById('workIncomeRetiredNote');
+        const otherHelp = document.getElementById('otherOrdinaryIncomeHelp');
+        if (workWrap) workWrap.style.display = retired ? 'none' : 'grid';
+        if (workNote) workNote.style.display = retired ? 'block' : 'none';
+        if (otherHelp) {
+            otherHelp.textContent = retired
+                ? 'Pension or similar income that continues in retirement. Do not include Social Security, IRA withdrawals, or Roth conversions.'
+                : 'Pension or similar taxable income, not wages. Enter wages in Current Wages below. Do not include Social Security, IRA withdrawals, or Roth conversions.';
+        }
+
         if (!currentIncomeLabel || !currentIncomeHelp || !retirementIncomeLabel || !retirementIncomeHelp) return;
 
-        if (isAlreadyRetired()) {
+        if (retired) {
             currentIncomeLabel.textContent = 'Current Annual Income ($)';
             currentIncomeHelp.textContent = 'Your total expected income this year (Social Security, pension, interest/dividends, part-time work). Before standard deduction. Excludes Roth conversions.';
 
