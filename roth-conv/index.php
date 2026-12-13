@@ -42,6 +42,11 @@ $isPremium = has_premium_access();
             <p>Converting traditional IRA funds to a Roth IRA means paying taxes now on the converted amount, but all future growth and withdrawals will be tax-free. This calculator helps you analyze whether converting makes sense by comparing the tax cost today versus the tax savings in retirement, while considering Required Minimum Distributions (RMDs), Medicare IRMAA surcharges (2-year lookback), the 3.8% Net Investment Income Tax (NIIT), and the opportunity cost of paying taxes early (discount rate).</p>
         </div>
 
+        <div class="info-box-blue" style="margin-bottom: 30px;">
+            <h2>Sequence of returns risk</h2>
+            <p style="margin-bottom: 0;">The growth rate you enter is applied every year. Real investment returns do not arrive in a smooth line. A stretch of poor returns early on, while money is being withdrawn, can leave a much smaller balance than this result, even when the average return over the whole period matches the rate you entered.</p>
+        </div>
+
 <?php if ($isPremium): ?>
 <div class="premium-features" style="background: #f0fff4; border: 2px solid #48bb78; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
     <h3 style="margin-top: 0; color: #22543d;">💾 Premium Features</h3>

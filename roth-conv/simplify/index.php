@@ -30,6 +30,10 @@ $back_link_default_text = '← Full Roth conversion calculator';
         <div class="info-box-blue" style="margin-bottom: 30px;">
             <p style="margin-bottom: 0;">This page asks only for the basics. It uses the same tax math as the <a href="/roth-conv/">full Roth conversion calculator</a>. The notes under the result say which details were left out.</p>
         </div>
+        <div class="info-box-blue" style="margin-bottom: 30px;">
+            <h2>Sequence of returns risk</h2>
+            <p style="margin-bottom: 0;">The growth rate you enter is applied every year. Real investment returns do not arrive in a smooth line. A stretch of poor returns early on, while money is being withdrawn, can leave a much smaller balance than this result, even when the average return over the whole period matches the rate you entered.</p>
+        </div>
         <form id="simpleRothForm">
             <h3>About you</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
