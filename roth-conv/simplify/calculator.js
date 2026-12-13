@@ -16,11 +16,25 @@
     return field('filingStatus').value === 'married';
   }
 
+  function payFromIra() {
+    return field('taxPaymentSource').value === 'traditional';
+  }
+
   function updateSpouseFields() {
     const married = isMarried();
     field('spouseAgeWrap').style.display = married ? 'block' : 'none';
     field('spouseSsWrap').style.display = married ? 'block' : 'none';
     field('spouseAge').required = married;
+  }
+
+  function updatePaymentHelp() {
+    const fromIra = payFromIra();
+    field('conversionAmountHelp').textContent = fromIra
+      ? 'This amount leaves the traditional IRA. Part of it pays the tax, so less than this amount lands in the Roth IRA.'
+      : 'The full amount goes into the Roth IRA. You pay tax on it in the year you convert it.';
+    field('taxPaymentHelp').textContent = fromIra
+      ? 'Part of the withdrawal pays the tax, so you do not need a separate pile of cash. Social Security and pension cash are still received, but the tax on the conversion comes out of the IRA.'
+      : 'Social Security and pension cash are used first. If that is not enough, the rest comes from this other money. The IRA balances do not shrink by the tax.';
   }
 
   function inputs() {
@@ -53,9 +67,9 @@
       annualPortfolioWithdrawalRate: 0,
       targetAfterTaxSpending: 0,
       targetMarginalRate: 12,
-      taxPaymentSource: 'taxable',
-      taxableAccount: OUTSIDE_TAX_RESERVE,
-      taxableCostBasis: OUTSIDE_TAX_RESERVE,
+      taxPaymentSource: payFromIra() ? 'traditional' : 'taxable',
+      taxableAccount: payFromIra() ? 0 : OUTSIDE_TAX_RESERVE,
+      taxableCostBasis: payFromIra() ? 0 : OUTSIDE_TAX_RESERVE,
       includeIrmaa: true,
       includeNiit: false,
       medicareStartAge: 65,
@@ -68,33 +82,51 @@
     return [
       'You are treated as already retired, so wages and new 401(k) contributions are not included.',
       'Social Security is the amount before Medicare is withheld. It starts immediately if you are already 62 or older, and at age 62 if you are younger. The standard Medicare premium is not subtracted. Medicare’s extra IRMAA charge is included.',
-      'The tax on the conversion is paid with money outside the IRA. That money is not one of the balances you entered, and selling it does not create a capital gain in this comparison.',
+      payFromIra()
+        ? 'The tax on the conversion is taken out of the traditional IRA. Less than the amount you entered lands in the Roth IRA. That tax money is not put back into either IRA.'
+        : 'The tax on the conversion is paid with other money, such as checking, savings, or a brokerage account. That money is not one of the balances you entered, and spending it does not create a taxable gain in this comparison.',
       'Income and tax brackets rise by 2.5% a year. A dollar of tax this year is counted the same as a dollar of tax later.',
+      'The balance chart is the traditional IRA plus the Roth IRA. It includes each year’s growth. Required withdrawals are already removed from the traditional IRA. Unspent Social Security and pension deposits are not added back in.',
       'A taxable brokerage account, investment dividends, and one spouse dying first are not included. Use the full calculator for those.'
     ];
   }
 
   let taxChart = null;
+  let balanceChart = null;
 
-  function drawChart(result) {
-    const canvas = document.getElementById('simpleTaxChart');
-    if (!canvas || !window.Chart) return;
-    if (taxChart) taxChart.destroy();
-    taxChart = new Chart(canvas, {
+  function iraTotal(row) {
+    return (row.traditionalBalance || 0) + (row.rothBalance || 0);
+  }
+
+  function endingBalances(scenario) {
+    const last = scenario.yearlyData[scenario.yearlyData.length - 1];
+    return {
+      age: last.age,
+      traditional: last.traditionalBalance,
+      roth: last.rothBalance,
+      total: iraTotal(last)
+    };
+  }
+
+  function drawLineChart(canvasId, yTitle, labels, withValues, withoutValues, chart) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || !window.Chart) return chart;
+    if (chart) chart.destroy();
+    return new Chart(canvas, {
       type: 'line',
       data: {
-        labels: result.withConversion.yearlyData.map(function (row) { return row.age; }),
+        labels: labels,
         datasets: [
           {
             label: 'If you convert',
-            data: result.withConversion.yearlyData.map(function (row) { return Math.round(row.totalTaxesPaid); }),
+            data: withValues,
             borderColor: '#059669',
             backgroundColor: 'transparent',
             tension: 0.1
           },
           {
             label: 'If you do not convert',
-            data: result.withoutConversion.yearlyData.map(function (row) { return Math.round(row.totalTaxesPaid); }),
+            data: withoutValues,
             borderColor: '#b91c1c',
             backgroundColor: 'transparent',
             tension: 0.1
@@ -116,7 +148,7 @@
         scales: {
           x: { title: { display: true, text: 'Your age' } },
           y: {
-            title: { display: true, text: 'Total tax paid so far' },
+            title: { display: true, text: yTitle },
             ticks: { callback: function (value) { return money(value); } }
           }
         }
@@ -124,37 +156,63 @@
     });
   }
 
+  function drawCharts(result) {
+    const labels = result.withConversion.yearlyData.map(function (row) { return row.age; });
+    taxChart = drawLineChart(
+      'simpleTaxChart',
+      'Total tax paid so far',
+      labels,
+      result.withConversion.yearlyData.map(function (row) { return Math.round(row.totalTaxesPaid); }),
+      result.withoutConversion.yearlyData.map(function (row) { return Math.round(row.totalTaxesPaid); }),
+      taxChart
+    );
+    balanceChart = drawLineChart(
+      'simpleBalanceChart',
+      'Traditional IRA plus Roth IRA',
+      labels,
+      result.withConversion.yearlyData.map(function (row) { return Math.round(iraTotal(row)); }),
+      result.withoutConversion.yearlyData.map(function (row) { return Math.round(iraTotal(row)); }),
+      balanceChart
+    );
+  }
+
+  function comparePhrase(gap, moreText, lessText) {
+    if (Math.abs(gap) < 1) return 'about the same amount';
+    return money(Math.abs(gap)) + (gap > 0 ? moreText : lessText);
+  }
+
+  function balanceDetail(balances) {
+    return money(balances.total) + '<br><span style="color:#555;font-size:0.95em;">Traditional ' + money(balances.traditional) + ' · Roth ' + money(balances.roth) + '</span>';
+  }
+
   function showResult(result) {
+    const withBalances = endingBalances(result.withConversion);
+    const withoutBalances = endingBalances(result.withoutConversion);
     const savings = result.taxSavings;
-    const better = savings > 0;
-    const summary = better
-      ? 'Converting pays about ' + money(savings) + ' less tax over this plan than leaving the IRA alone.'
-      : savings < 0
-        ? 'Converting pays about ' + money(Math.abs(savings)) + ' more tax over this plan than leaving the IRA alone.'
-        : 'Converting and leaving the IRA alone pay about the same tax over this plan.';
+    const gapNote = payFromIra()
+      ? 'Part of that difference is tax taken out of the traditional IRA, and part is required withdrawals. Neither is invested again in this comparison.'
+      : 'Most of that difference is required withdrawals, which leave the traditional IRA and are not invested again in this comparison. The conversion tax is paid with other money, so it does not reduce these IRA balances.';
+    const summary = 'At age ' + withBalances.age + ', the IRAs still hold ' + money(withBalances.total) + ' if you convert and ' + money(withoutBalances.total) + ' if you do not. ' + gapNote + ' Converting pays ' + comparePhrase(savings, ' less tax', ' more tax') + ' over this plan.';
     const crossover = result.breakEvenAge
       ? ' The converting path has a lower total tax bill starting at age ' + result.breakEvenAge + '.'
       : '';
-    const difference = better
-      ? money(savings) + ' less if you convert'
-      : savings < 0
-        ? money(Math.abs(savings)) + ' more if you convert'
-        : 'About the same';
     const box = document.getElementById('simpleResults');
     box.style.display = 'block';
     box.innerHTML = ''
       + '<div class="info-box" style="margin-bottom:25px;">'
       + '<h2 style="margin-top:0;">' + summary + crossover + '</h2>'
       + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:15px;">'
+      + '<div><strong>IRAs if you convert</strong><br>' + balanceDetail(withBalances) + '</div>'
+      + '<div><strong>IRAs if you do not convert</strong><br>' + balanceDetail(withoutBalances) + '</div>'
       + '<div><strong>Tax if you convert</strong><br>' + money(result.withConversion.totalTaxesPaid) + '</div>'
       + '<div><strong>Tax if you do not convert</strong><br>' + money(result.withoutConversion.totalTaxesPaid) + '</div>'
-      + '<div><strong>Difference</strong><br>' + difference + '</div>'
       + '</div></div>'
+      + '<div class="chart-section" style="margin-bottom:30px;"><h3>IRA balances over time</h3><p style="color:#444;">This is the traditional IRA plus the Roth IRA after each year’s growth. Required withdrawals have already left the traditional IRA. This chart does not show that cash, and it does not invest it again. Roth dollars can be withdrawn without federal income tax. Traditional dollars are still taxed when they come out.</p><div class="chart-wrapper"><canvas id="simpleBalanceChart"></canvas></div></div>'
       + '<div class="chart-section" style="margin-bottom:30px;"><h3>Total tax paid over time</h3><div class="chart-wrapper"><canvas id="simpleTaxChart"></canvas></div></div>'
       + '<div class="info-box"><h3>What this comparison leaves out</h3><ul>'
       + assumptions().map(function (line) { return '<li>' + line + '</li>'; }).join('')
       + '</ul><p style="margin-bottom:0;"><a href="/roth-conv/">Open the full calculator</a> to change those details.</p></div>';
-    drawChart(result);
+    drawCharts(result);
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -166,7 +224,9 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     updateSpouseFields();
+    updatePaymentHelp();
     field('filingStatus').addEventListener('change', updateSpouseFields);
+    field('taxPaymentSource').addEventListener('change', updatePaymentHelp);
     field('simpleRothForm').addEventListener('submit', function (event) {
       event.preventDefault();
       try {

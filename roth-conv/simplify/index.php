@@ -25,7 +25,7 @@ $back_link_default_text = '← Full Roth conversion calculator';
         <?php include(__DIR__ . '/../../includes/back-link-include.php'); ?>
         <header>
             <h1>Simple Roth Conversion Calculator</h1>
-            <p class="sub">Compare converting a set amount each year with leaving the traditional IRA alone.</p>
+            <p class="sub">Compare the tax you pay and the money left in the IRAs if you convert a set amount each year.</p>
         </header>
         <div class="info-box-blue" style="margin-bottom: 30px;">
             <p style="margin-bottom: 0;">This page asks only for the basics. It uses the same tax math as the <a href="/roth-conv/">full Roth conversion calculator</a>. The notes under the result say which details were left out.</p>
@@ -98,12 +98,20 @@ $back_link_default_text = '← Full Roth conversion calculator';
                 <div>
                     <label for="conversionAmount" style="display:block;margin-bottom:5px;font-weight:600;">Amount to convert each year ($)</label>
                     <input type="number" id="conversionAmount" value="50000" min="0" step="any" required style="width:100%;">
-                    <small style="color:#666;">Moved from the traditional IRA to the Roth IRA. You pay tax on this amount in the year you convert it.</small>
+                    <small id="conversionAmountHelp" style="color:#666;">The full amount goes into the Roth IRA. You pay tax on it in the year you convert it.</small>
                 </div>
                 <div>
                     <label for="conversionYears" style="display:block;margin-bottom:5px;font-weight:600;">Number of years</label>
                     <input type="number" id="conversionYears" value="5" min="1" max="40" required style="width:100%;">
                     <small style="color:#666;">Starting this year. The conversion stops sooner if the traditional IRA runs out.</small>
+                </div>
+                <div>
+                    <label for="taxPaymentSource" style="display:block;margin-bottom:5px;font-weight:600;">Where the tax money comes from</label>
+                    <select id="taxPaymentSource" style="width:100%;">
+                        <option value="taxable" selected>Other money, such as checking, savings, or a brokerage account</option>
+                        <option value="traditional">The traditional IRA</option>
+                    </select>
+                    <small id="taxPaymentHelp" style="color:#666;">Social Security and pension cash are used first. If that is not enough, the rest comes from this other money. The IRA balances do not shrink by the tax.</small>
                 </div>
             </div>
             <div style="text-align:center;margin:30px 0;">
