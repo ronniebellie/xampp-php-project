@@ -122,7 +122,7 @@ $back_link_default_text = '← Full Roth conversion calculator';
                 <div>
                     <label for="conversionAmount" style="display:block;margin-bottom:5px;font-weight:600;">Amount to convert each year ($)</label>
                     <input type="number" id="conversionAmount" value="50000" min="0" step="any" required style="width:100%;">
-                    <small id="conversionAmountHelp" style="color:#666;">The full amount goes into the Roth IRA. You pay tax on it in the year you convert it.</small>
+                    <small id="conversionAmountHelp" style="color:#666;">You pay tax on this amount in the year you convert it.</small>
                 </div>
                 <div>
                     <label for="conversionYears" style="display:block;margin-bottom:5px;font-weight:600;">Number of years</label>
@@ -131,11 +131,12 @@ $back_link_default_text = '← Full Roth conversion calculator';
                 </div>
                 <div>
                     <label for="taxPaymentSource" style="display:block;margin-bottom:5px;font-weight:600;">Where the tax money comes from</label>
-                    <select id="taxPaymentSource" style="width:100%;">
-                        <option value="taxable" selected>Other money, such as checking, savings, or a brokerage account</option>
+                    <select id="taxPaymentSource" required style="width:100%;">
+                        <option value="" selected>Pull down to choose.</option>
+                        <option value="taxable">Other money, such as checking, savings, or a brokerage account</option>
                         <option value="traditional">The traditional IRA</option>
                     </select>
-                    <small id="taxPaymentHelp" style="color:#666;">Social Security and pension cash are used first. If that is not enough, the rest comes from this other money. The IRA balances do not shrink by the tax.</small>
+                    <small id="taxPaymentHelp" style="color:#666;"></small>
                 </div>
             </div>
             <div style="text-align:center;margin:30px 0;">

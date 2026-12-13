@@ -62,7 +62,13 @@
   }
 
   function updatePaymentHelp() {
-    const fromIra = payFromIra();
+    const source = field('taxPaymentSource').value;
+    if (!source) {
+      field('conversionAmountHelp').textContent = 'You pay tax on this amount in the year you convert it.';
+      field('taxPaymentHelp').textContent = '';
+      return;
+    }
+    const fromIra = source === 'traditional';
     field('conversionAmountHelp').textContent = fromIra
       ? 'This amount leaves the traditional IRA. Part of it pays the tax, so less than this amount lands in the Roth IRA.'
       : 'The full amount goes into the Roth IRA. You pay tax on it in the year you convert it.';
@@ -280,6 +286,10 @@
       event.preventDefault();
       if (!spendingChoice()) {
         showError('Pull down to choose how much you spend each year.');
+        return;
+      }
+      if (!field('taxPaymentSource').value) {
+        showError('Pull down to choose where the tax money comes from.');
         return;
       }
       try {
