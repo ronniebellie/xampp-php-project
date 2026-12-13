@@ -97,12 +97,13 @@ $back_link_default_text = '← Full Roth conversion calculator';
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>
                     <label for="spendingChoice" style="display:block;margin-bottom:5px;font-weight:600;">How much you spend each year</label>
-                    <select id="spendingChoice" style="width:100%;">
-                        <option value="none" selected>Only required withdrawals</option>
+                    <select id="spendingChoice" required style="width:100%;">
+                        <option value="" selected>Pull down to choose.</option>
+                        <option value="none">Only required withdrawals</option>
                         <option value="dollars">A yearly dollar amount, in today’s dollars</option>
                         <option value="percent">A percent of today’s IRA balance</option>
                     </select>
-                    <small id="spendingHelp" style="color:#666;">Only the required withdrawals leave the IRA.</small>
+                    <small id="spendingHelp" style="color:#666;"></small>
                 </div>
                 <div id="yearlySpendingWrap" style="display:none;">
                     <label for="yearlySpending" style="display:block;margin-bottom:5px;font-weight:600;">Yearly spending, in today’s dollars ($)</label>

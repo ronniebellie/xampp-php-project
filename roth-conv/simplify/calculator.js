@@ -49,7 +49,9 @@
       ? 'Social Security and pension count toward this spending. Required withdrawals count too. Anything still needed comes from the traditional IRA, then the Roth IRA.'
       : choice === 'percent'
         ? 'This percent of today’s traditional IRA plus Roth IRA is withdrawn from the IRAs. It rises 2.5% a year. Social Security and pension do not reduce it. A required withdrawal counts as part of it.'
-        : 'Only the required withdrawals leave the IRA.';
+        : choice === 'none'
+          ? 'Only the required withdrawals leave the IRA.'
+          : '';
   }
 
   function updateSpouseFields() {
@@ -276,6 +278,10 @@
     field('spendingChoice').addEventListener('change', updateSpendingFields);
     field('simpleRothForm').addEventListener('submit', function (event) {
       event.preventDefault();
+      if (!spendingChoice()) {
+        showError('Pull down to choose how much you spend each year.');
+        return;
+      }
       try {
         showResult(window.RothEngine.runRothAnalysis(inputs()));
       } catch (error) {
