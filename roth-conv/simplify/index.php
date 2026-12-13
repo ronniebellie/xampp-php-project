@@ -59,17 +59,17 @@ $back_link_default_text = '← Full Roth conversion calculator';
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div>
                     <label for="traditionalIRA" style="display:block;margin-bottom:5px;font-weight:600;">Traditional IRA balance ($)</label>
-                    <input type="number" id="traditionalIRA" value="500000" min="0" step="any" required style="width:100%;">
+                    <input type="number" id="traditionalIRA" value="1000000" min="0" step="any" required style="width:100%;">
                     <small style="color:#666;">Money in a traditional IRA or 401(k) that has not been taxed yet.</small>
                 </div>
                 <div>
                     <label for="rothIRA" style="display:block;margin-bottom:5px;font-weight:600;">Roth IRA balance ($)</label>
-                    <input type="number" id="rothIRA" value="0" min="0" step="any" style="width:100%;">
+                    <input type="number" id="rothIRA" value="30000" min="0" step="any" style="width:100%;">
                     <small style="color:#666;">Enter 0 if you do not have a Roth IRA yet.</small>
                 </div>
                 <div>
                     <label for="returnRate" style="display:block;margin-bottom:5px;font-weight:600;">Expected yearly growth (%)</label>
-                    <input type="number" id="returnRate" value="6" min="0" max="20" step="0.1" required style="width:100%;">
+                    <input type="number" id="returnRate" value="5" min="0" max="20" step="0.1" required style="width:100%;">
                     <small style="color:#666;">How much you expect the IRA balances to grow each year before withdrawals.</small>
                 </div>
             </div>
