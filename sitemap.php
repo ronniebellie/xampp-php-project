@@ -25,6 +25,7 @@ $urls = [
     ['loc' => '/social-security-claiming-analyzer/', 'priority' => '0.9', 'changefreq' => 'monthly'],
     ['loc' => '/ss-early-exit/', 'priority' => '0.9', 'changefreq' => 'monthly'],
     ['loc' => '/roth-conv/', 'priority' => '0.9', 'changefreq' => 'monthly'],
+    ['loc' => '/roth-conv/simplify/', 'priority' => '0.8', 'changefreq' => 'monthly'],
     ['loc' => '/rmd-impact/', 'priority' => '0.9', 'changefreq' => 'monthly'],
     ['loc' => '/swr-fee-impact/', 'priority' => '0.9', 'changefreq' => 'monthly'],
     ['loc' => '/managed-vs-vanguard/', 'priority' => '0.9', 'changefreq' => 'monthly'],

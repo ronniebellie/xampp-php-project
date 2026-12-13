@@ -34,6 +34,7 @@ $isPremium = has_premium_access();
         <div class="info-box-blue" style="margin-bottom: 30px;">
             <h2>How this tool works</h2>
             <p>Enter your account balances, income, tax assumptions, and conversion amount. The calculator compares the tax you pay today with modeled future taxes, RMDs, and Medicare IRMAA effects. Use the result to compare a few possible conversion paths—not as a tax filing or personal recommendation.</p>
+            <p style="margin-bottom: 0;"><a href="simplify/">Use the simple version</a> if you only want to compare converting a set amount each year with leaving the IRA alone.</p>
         </div>
 
         <div class="info-box-blue" style="margin-bottom: 30px;">
