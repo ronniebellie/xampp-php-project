@@ -24,12 +24,19 @@
     return field('spendingChoice').value;
   }
 
+  function guaranteedIncome() {
+    const spouse = isMarried() ? (Number(field('socialSecuritySpouse').value) || 0) : 0;
+    return (Number(field('socialSecuritySelf').value) || 0) + spouse + (Number(field('otherOrdinaryIncome').value) || 0);
+  }
+
   function yearlySpending() {
     if (spendingChoice() === 'dollars') return Math.max(0, Number(field('yearlySpending').value) || 0);
     if (spendingChoice() === 'percent') {
       const percent = Math.max(0, Number(field('withdrawalPercent').value) || 0);
       const iras = (Number(field('traditionalIRA').value) || 0) + (Number(field('rothIRA').value) || 0);
-      return iras * percent / 100;
+      // The engine lets Social Security and pension cover the spending target.
+      // This percent is withdrawn from the IRAs, so that income is added back.
+      return iras * percent / 100 + guaranteedIncome();
     }
     return 0;
   }
@@ -41,7 +48,7 @@
     field('spendingHelp').textContent = choice === 'dollars'
       ? 'Social Security and pension count toward this spending. Required withdrawals count too. Anything still needed comes from the traditional IRA, then the Roth IRA.'
       : choice === 'percent'
-        ? 'Social Security and pension count toward this spending. If they already cover it, no extra money is taken from the IRAs.'
+        ? 'This percent of today’s traditional IRA plus Roth IRA is withdrawn from the IRAs. It rises 2.5% a year. Social Security and pension do not reduce it. A required withdrawal counts as part of it.'
         : 'Only the required withdrawals leave the IRA.';
   }
 
@@ -112,9 +119,11 @@
         ? 'The tax on the conversion is taken out of the traditional IRA. Less than the amount you entered lands in the Roth IRA. That tax money is not put back into either IRA.'
         : 'The tax on the conversion is paid with other money, such as checking, savings, or a brokerage account. That money is not one of the balances you entered, and spending it does not create a taxable gain in this comparison.',
       'Income and tax brackets rise by 2.5% a year. A dollar of tax this year is counted the same as a dollar of tax later.',
-      'The balance chart is the traditional IRA plus the Roth IRA after each year’s growth. ' + (yearlySpending() > 0
-        ? 'Spending and required withdrawals have already left the accounts. Social Security and pension count toward the spending amount first.'
-        : 'Only required withdrawals have left the traditional IRA.') + ' This chart does not show that cash, and it does not invest it again.',
+      'The balance chart is the traditional IRA plus the Roth IRA after each year’s growth. ' + (spendingChoice() === 'percent'
+        ? 'The percent is withdrawn from the IRAs and rises 2.5% a year. Social Security and pension do not reduce it. Required withdrawals count as part of it.'
+        : spendingChoice() === 'dollars'
+          ? 'Spending and required withdrawals have already left the accounts. Social Security and pension count toward the dollar amount first.'
+          : 'Only required withdrawals have left the traditional IRA.') + ' This chart does not show that cash, and it does not invest it again.',
       'A taxable brokerage account, investment dividends, and one spouse dying first are not included. Use the full calculator for those.'
     ];
   }
@@ -217,12 +226,13 @@
     const withBalances = endingBalances(result.withConversion);
     const withoutBalances = endingBalances(result.withoutConversion);
     const savings = result.taxSavings;
-    const spending = yearlySpending();
-    const gapNote = spending > 0
-      ? 'That difference includes spending and required withdrawals. Spending comes out of the traditional IRA first, then the Roth IRA, after Social Security and pension are counted. That cash is not invested again in this comparison.'
-      : payFromIra()
-        ? 'Part of that difference is tax taken out of the traditional IRA, and part is required withdrawals. Neither is invested again in this comparison.'
-        : 'Most of that difference is required withdrawals, which leave the traditional IRA and are not invested again in this comparison. The conversion tax is paid with other money, so it does not reduce these IRA balances.';
+    const gapNote = spendingChoice() === 'percent'
+      ? 'That percent is withdrawn from the IRAs and rises 2.5% a year. Social Security and pension do not reduce it. Required withdrawals count as part of it, and that cash is not invested again in this comparison.'
+      : spendingChoice() === 'dollars'
+        ? 'That difference includes spending and required withdrawals. Spending comes out of the traditional IRA first, then the Roth IRA, after Social Security and pension are counted. That cash is not invested again in this comparison.'
+        : payFromIra()
+          ? 'Part of that difference is tax taken out of the traditional IRA, and part is required withdrawals. Neither is invested again in this comparison.'
+          : 'Most of that difference is required withdrawals, which leave the traditional IRA and are not invested again in this comparison. The conversion tax is paid with other money, so it does not reduce these IRA balances.';
     const summary = 'At age ' + withBalances.age + ', the IRAs still hold ' + money(withBalances.total) + ' if you convert and ' + money(withoutBalances.total) + ' if you do not. ' + gapNote + ' Converting pays ' + comparePhrase(savings, ' less tax', ' more tax') + ' over this plan.';
     const crossover = result.breakEvenAge
       ? ' The converting path has a lower total tax bill starting at age ' + result.breakEvenAge + '.'
@@ -238,9 +248,11 @@
       + '<div><strong>Tax if you convert</strong><br>' + money(result.withConversion.totalTaxesPaid) + '</div>'
       + '<div><strong>Tax if you do not convert</strong><br>' + money(result.withoutConversion.totalTaxesPaid) + '</div>'
       + '</div></div>'
-      + '<div class="chart-section" style="margin-bottom:30px;"><h3>IRA balances over time</h3><p style="color:#444;">' + (spending > 0
-        ? 'This is the traditional IRA plus the Roth IRA after each year’s growth. Spending and required withdrawals have already left the accounts. Social Security and pension count toward spending first. This chart does not show that cash, and it does not invest it again.'
-        : 'This is the traditional IRA plus the Roth IRA after each year’s growth. Required withdrawals have already left the traditional IRA. This chart does not show that cash, and it does not invest it again.') + ' Roth dollars can be withdrawn without federal income tax. Traditional dollars are still taxed when they come out.</p><div class="chart-wrapper"><canvas id="simpleBalanceChart"></canvas></div></div>'
+      + '<div class="chart-section" style="margin-bottom:30px;"><h3>IRA balances over time</h3><p style="color:#444;">' + (spendingChoice() === 'percent'
+        ? 'This is the traditional IRA plus the Roth IRA after each year’s growth. The percent is withdrawn from the IRAs and rises 2.5% a year. Social Security and pension do not reduce it. Required withdrawals count as part of it. This chart does not show that cash, and it does not invest it again.'
+        : spendingChoice() === 'dollars'
+          ? 'This is the traditional IRA plus the Roth IRA after each year’s growth. Spending and required withdrawals have already left the accounts. Social Security and pension count toward spending first. This chart does not show that cash, and it does not invest it again.'
+          : 'This is the traditional IRA plus the Roth IRA after each year’s growth. Required withdrawals have already left the traditional IRA. This chart does not show that cash, and it does not invest it again.') + ' Roth dollars can be withdrawn without federal income tax. Traditional dollars are still taxed when they come out.</p><div class="chart-wrapper"><canvas id="simpleBalanceChart"></canvas></div></div>'
       + '<div class="chart-section" style="margin-bottom:30px;"><h3>Total tax paid over time</h3><div class="chart-wrapper"><canvas id="simpleTaxChart"></canvas></div></div>'
       + '<div class="info-box"><h3>What this comparison leaves out</h3><ul>'
       + assumptions().map(function (line) { return '<li>' + line + '</li>'; }).join('')

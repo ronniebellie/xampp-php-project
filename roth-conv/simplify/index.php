@@ -112,7 +112,7 @@ $back_link_default_text = '← Full Roth conversion calculator';
                 <div id="withdrawalPercentWrap" style="display:none;">
                     <label for="withdrawalPercent" style="display:block;margin-bottom:5px;font-weight:600;">Percent of today’s IRA balance (%)</label>
                     <input type="number" id="withdrawalPercent" value="4" min="0" max="20" step="0.1" style="width:100%;">
-                    <small style="color:#666;">4 means the first year of spending is 4% of today’s traditional IRA plus Roth IRA. That dollar amount then rises 2.5% a year.</small>
+                    <small style="color:#666;">4.3 means 4.3% of today’s traditional IRA plus Roth IRA is withdrawn from the IRAs in the first year. That dollar amount then rises 2.5% a year. Social Security and pension do not reduce this withdrawal.</small>
                 </div>
             </div>
 
