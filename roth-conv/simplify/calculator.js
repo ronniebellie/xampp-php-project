@@ -74,11 +74,13 @@
     ];
   }
 
+  let taxChart = null;
+
   function drawChart(result) {
     const canvas = document.getElementById('simpleTaxChart');
     if (!canvas || !window.Chart) return;
-    if (window.simpleTaxChart) window.simpleTaxChart.destroy();
-    window.simpleTaxChart = new Chart(canvas, {
+    if (taxChart) taxChart.destroy();
+    taxChart = new Chart(canvas, {
       type: 'line',
       data: {
         labels: result.withConversion.yearlyData.map(function (row) { return row.age; }),
