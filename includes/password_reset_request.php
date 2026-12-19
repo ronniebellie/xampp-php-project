@@ -9,6 +9,18 @@ require_once __DIR__ . '/password_reset.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/auth_rate_limit.php';
 require_once __DIR__ . '/stripe_config.php';
+require_once __DIR__ . '/auth_origin.php';
+
+function rb_password_reset_origin_ready(string $product): bool
+{
+    if ($product === 'consumer') {
+        return rb_consumer_reset_origin() !== null;
+    }
+    if ($product === 'advisor') {
+        return rb_advisor_reset_origin() !== null;
+    }
+    return false;
+}
 
 const RB_PASSWORD_RESET_TTL_SECONDS = 3600;
 
@@ -26,7 +38,7 @@ function rb_password_reset_issue(mysqli $conn, string $email, string $product): 
     if (!in_array($product, ['consumer', 'advisor'], true)) {
         return false;
     }
-    if (!rb_password_reset_configured() || !rb_mail_configured()) {
+    if (!rb_password_reset_configured() || !rb_mail_configured() || !rb_password_reset_origin_ready($product)) {
         error_log('Password reset email is unavailable');
         return false;
     }
@@ -66,7 +78,10 @@ function rb_password_reset_issue(mysqli $conn, string $email, string $product): 
         } else {
             $secret = defined('CALCFORADVISORS_AUTH_SECRET') ? (string) CALCFORADVISORS_AUTH_SECRET : '';
             $token = rb_password_token_create($accountEmail, $hash, 'advisor-password', $secret, RB_PASSWORD_RESET_TTL_SECONDS);
-            $base = defined('CALCFORADVISORS_BASE_URL') ? rtrim((string) CALCFORADVISORS_BASE_URL, '/') : 'https://calcforadvisors.com';
+            $base = rb_advisor_reset_origin();
+            if ($base === null) {
+                throw new RuntimeException('Password reset origin is not configured.');
+            }
             $url = $base . '/set-password.php?token=' . rawurlencode($token);
             $subject = 'Reset your CalcForAdvisors password';
         }

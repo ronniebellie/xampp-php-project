@@ -16,6 +16,7 @@ header('X-Robots-Tag: noindex, nofollow');
 $error = '';
 $message = '';
 $available = rb_password_reset_configured() && rb_mail_configured()
+    && rb_password_reset_origin_ready('advisor')
     && defined('CALCFORADVISORS_AUTH_SECRET')
     && CALCFORADVISORS_AUTH_SECRET !== ''
     && CALCFORADVISORS_AUTH_SECRET !== 'replace-with-random-secret-32chars';

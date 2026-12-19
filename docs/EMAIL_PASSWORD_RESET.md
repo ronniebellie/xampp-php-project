@@ -6,12 +6,15 @@ or replace consumer or CalcForAdvisors passwords.
 Reset links:
 
 - go only to the registered account email
+- use an explicitly configured origin, never the request Host or
+  forwarded-host header
 - expire after one hour
 - are single-use because they are bound to the current password hash
 - are never shown on administrator pages or written to application logs
 
-Issuance fails closed when transactional email or the reset signing secret is
-not configured. There is no administrator fallback.
+Issuance fails closed when transactional email, the reset signing secret, or
+the required reset origin is not configured. There is no administrator
+fallback.
 
 Required production configuration lives in `/etc/ronbelisle/config.php` or
 environment variables:
@@ -19,6 +22,10 @@ environment variables:
 ```php
 'auth' => [
     'password_reset_secret' => 'replace-with-a-long-random-secret',
+    'consumer_base_url' => 'https://ronbelisle.com',
+],
+'stripe' => [
+    'calcforadvisors_base_url' => 'https://calcforadvisors.com',
 ],
 'email' => [
     'transport' => 'smtp',
@@ -31,6 +38,10 @@ environment variables:
     'smtp_secure' => 'tls',
 ],
 ```
+
+Development origins are accepted only when they are configured explicitly and
+`auth.allow_dev_origins` or `RB_ALLOW_DEV_AUTH_ORIGIN=1` is set. Do not enable
+that flag in production.
 
 The `log` transport is for isolated tests only and also requires
 `RB_MAIL_ALLOW_LOG=1`. Do not enable it in production.

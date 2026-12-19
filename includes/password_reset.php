@@ -4,6 +4,7 @@
  */
 require_once __DIR__ . '/config_bootstrap.php';
 require_once __DIR__ . '/stripe_config.php';
+require_once __DIR__ . '/auth_origin.php';
 
 $cfg = rb_config();
 $auth = $cfg['auth'] ?? [];
@@ -37,10 +38,9 @@ function rb_password_reset_verify_token(string $token, ?string $passwordHash): b
 }
 
 function rb_auth_base_url(): string {
-    $host = strtolower($_SERVER['HTTP_HOST'] ?? 'localhost');
-    if ($host === 'www.ronbelisle.com' || $host === 'ronbelisle.com') {
-        return 'https://ronbelisle.com';
+    $origin = rb_consumer_reset_origin();
+    if ($origin === null) {
+        throw new RuntimeException('Password reset origin is not configured.');
     }
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    return $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    return $origin;
 }

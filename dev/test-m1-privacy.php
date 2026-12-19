@@ -91,7 +91,11 @@ mkdir($mailDir, 0700);
 $configPath = sys_get_temp_dir() . '/rb-m1-config-' . bin2hex(random_bytes(6)) . '.php';
 file_put_contents($configPath, "<?php\nreturn " . var_export([
     'db' => ['host' => $host, 'name' => $name, 'user' => $user, 'pass' => $pass],
-    'auth' => ['password_reset_secret' => 'm1-test-reset-secret-not-for-production'],
+    'auth' => [
+        'password_reset_secret' => 'm1-test-reset-secret-not-for-production',
+        'consumer_base_url' => 'https://ronbelisle.example.invalid',
+        'allow_dev_origins' => true,
+    ],
     'stripe' => [
         'calcforadvisors_auth_secret' => 'm1-test-advisor-secret-not-for-production',
         'calcforadvisors_base_url' => 'https://calcforadvisors.example.invalid',
@@ -106,7 +110,7 @@ file_put_contents($configPath, "<?php\nreturn " . var_export([
 
 $issue = static function (string $email, string $product) use ($configPath, $root): array {
     $code = 'putenv("RB_CONFIG_FILE=' . $configPath . '"); putenv("RB_MAIL_ALLOW_LOG=1");'
-        . ' $_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_SERVER["HTTP_HOST"]="ronbelisle.example.invalid";'
+        . ' $_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_SERVER["HTTP_HOST"]="evil.example.invalid"; $_SERVER["HTTP_X_FORWARDED_HOST"]="forwarded.example.invalid";'
         . ' require ' . var_export($root . '/includes/db_config.php', true) . ';'
         . ' require ' . var_export($root . '/includes/password_reset_request.php', true) . ';'
         . ' $ok = rb_password_reset_issue($conn, ' . var_export($email, true) . ', ' . var_export($product, true) . ');'
@@ -131,6 +135,37 @@ preg_match('/token=([^\\s]+)/', (string) ($advisorPayload['body'] ?? ''), $advis
 $consumerToken = isset($consumerMatch[1]) ? rawurldecode($consumerMatch[1]) : '';
 $advisorToken = isset($advisorMatch[1]) ? rawurldecode($advisorMatch[1]) : '';
 m1check($consumerToken !== '' && $advisorToken !== '', 'reset messages contain a token for the subscriber');
+m1check(str_contains((string) ($consumerPayload['body'] ?? ''), 'https://ronbelisle.example.invalid/auth/reset-password.php?token='), 'consumer reset link uses the configured origin');
+m1check(!str_contains((string) ($consumerPayload['body'] ?? ''), 'evil.example.invalid') && !str_contains((string) ($consumerPayload['body'] ?? ''), 'forwarded.example.invalid'), 'consumer reset link ignores Host and forwarded-host');
+m1check(str_contains((string) ($advisorPayload['body'] ?? ''), 'https://calcforadvisors.example.invalid/set-password.php?token='), 'advisor reset link uses the configured origin');
+m1check(!str_contains((string) ($advisorPayload['body'] ?? ''), 'evil.example.invalid') && !str_contains((string) ($advisorPayload['body'] ?? ''), 'forwarded.example.invalid'), 'advisor reset link ignores Host and forwarded-host');
+
+$missingOriginConfig = sys_get_temp_dir() . '/rb-m1-missing-origin-' . bin2hex(random_bytes(6)) . '.php';
+file_put_contents($missingOriginConfig, "<?php\nreturn " . var_export([
+    'db' => ['host' => $host, 'name' => $name, 'user' => $user, 'pass' => $pass],
+    'auth' => ['password_reset_secret' => 'm1-test-reset-secret-not-for-production'],
+    'stripe' => [
+        'calcforadvisors_auth_secret' => 'm1-test-advisor-secret-not-for-production',
+        'calcforadvisors_base_url' => 'https://calcforadvisors.example.invalid',
+    ],
+    'email' => [
+        'transport' => 'log',
+        'from' => 'noreply@example.invalid',
+        'from_name' => 'M1 Test',
+        'log_dir' => $mailDir,
+    ],
+], true) . ";\n");
+$missingOriginIssue = static function (string $email, string $product) use ($missingOriginConfig, $root): bool {
+    $code = 'putenv("RB_CONFIG_FILE=' . $missingOriginConfig . '"); putenv("RB_MAIL_ALLOW_LOG=1");'
+        . ' $_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_SERVER["HTTP_HOST"]="ronbelisle.com";'
+        . ' require ' . var_export($root . '/includes/db_config.php', true) . ';'
+        . ' require ' . var_export($root . '/includes/password_reset_request.php', true) . ';'
+        . ' echo rb_password_reset_issue($conn, ' . var_export($email, true) . ', ' . var_export($product, true) . ') ? "issued" : "failed";';
+    return trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code))) === 'issued';
+};
+m1check(!$missingOriginIssue($consumerEmail, 'consumer'), 'consumer reset fails closed without a configured origin');
+m1check(!$missingOriginIssue($advisorEmail, 'advisor'), 'advisor reset fails closed without an allowed configured origin');
+unlink($missingOriginConfig);
 
 require_once $root . '/includes/password_tokens.php';
 $consumerExpiry = (int) explode('.', $consumerToken)[2];
@@ -196,6 +231,13 @@ m1check(!str_contains((string) file_get_contents('/tmp/rb-m1-ai-server.log'), 'a
 m1check(str_contains((string) file_get_contents($root . '/roth-conv/index.php'), 'result-takeaway'), 'Roth local takeaway markup remains');
 m1check(str_contains((string) file_get_contents($root . '/ss-gap/index.php'), 'id="interpretation"'), 'Social Security local interpretation remains');
 m1check(str_contains((string) file_get_contents($root . '/roth-conv/calculator.js'), 'rbExplainFetch'), 'calculator explain wiring remains for a later reviewed restoration');
+
+require_once $root . '/includes/bridge_security.php';
+$bridgeSecret = 'm1-test-advisor-secret-not-for-production';
+$bridgeToken = rb_bridge_token_create($advisorId, time() + 3600, 1, $bridgeSecret);
+$parsedBridge = rb_bridge_token_parse($bridgeToken, $bridgeSecret);
+m1check(is_array($parsedBridge) && $parsedBridge['id'] === $advisorId && $parsedBridge['session_version'] === 1, 'bridge token carries the session version');
+m1check(rb_bridge_token_parse(base64_encode((string) $advisorId) . '.' . base64_encode((string) (time() + 3600)) . '.' . str_repeat('a', 64), $bridgeSecret) === null, 'legacy bridge tokens without a session version are rejected');
 
 foreach (glob($mailDir . '/*') ?: [] as $file) {
     unlink($file);

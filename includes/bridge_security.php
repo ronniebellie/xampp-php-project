@@ -9,6 +9,38 @@ function rb_bridge_redirect($redirect): string
     return $redirect;
 }
 
+function rb_bridge_token_create(int $id, int $expiry, int $sessionVersion, string $secret): string
+{
+    if ($id < 1 || $expiry < 1 || $sessionVersion < 1 || $secret === '' || $secret === 'replace-with-random-secret-32chars') {
+        throw new InvalidArgumentException('Bridge token configuration is invalid.');
+    }
+    $payload = base64_encode((string) $id) . '.' . base64_encode((string) $expiry) . '.' . base64_encode((string) $sessionVersion);
+    return $payload . '.' . hash_hmac('sha256', $payload, $secret);
+}
+
+/** @return array{id:int,expiry:int,session_version:int}|null */
+function rb_bridge_token_parse(string $token, string $secret): ?array
+{
+    if ($secret === '' || $secret === 'replace-with-random-secret-32chars') {
+        return null;
+    }
+    $parts = explode('.', $token);
+    if (count($parts) !== 4 || !preg_match('/^[a-f0-9]{64}$/D', $parts[3])) {
+        return null;
+    }
+    $payload = $parts[0] . '.' . $parts[1] . '.' . $parts[2];
+    if (!hash_equals(hash_hmac('sha256', $payload, $secret), $parts[3])) {
+        return null;
+    }
+    $id = (int) base64_decode($parts[0], true);
+    $expiry = (int) base64_decode($parts[1], true);
+    $sessionVersion = (int) base64_decode($parts[2], true);
+    if ($id < 1 || $expiry < 1 || $sessionVersion < 1) {
+        return null;
+    }
+    return ['id' => $id, 'expiry' => $expiry, 'session_version' => $sessionVersion];
+}
+
 function rb_bridge_authenticate(int $id, string $plan): void
 {
     $previousId = session_id();

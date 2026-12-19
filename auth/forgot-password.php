@@ -11,7 +11,7 @@ header('X-Robots-Tag: noindex, nofollow');
 
 $error = '';
 $message = '';
-$available = rb_password_reset_configured() && rb_mail_configured();
+$available = rb_password_reset_configured() && rb_mail_configured() && rb_password_reset_origin_ready('consumer');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!rb_csrf_validate(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {

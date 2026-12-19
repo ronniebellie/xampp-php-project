@@ -2,6 +2,7 @@
 /**
  * Bridge: calcforadvisors subscribers → ronbelisle.com Premium access.
  * Validates signed token from calcforadvisors, sets session, redirects to calculators.
+ * A token issued before a password change cannot restore access afterward.
  */
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_bootstrap.php';
 rb_session_start();
@@ -18,7 +19,6 @@ if (!is_string($token) || $token === '') {
     exit;
 }
 
-// Load secret (same as calcforadvisors set-password)
 $secret = null;
 if (file_exists(__DIR__ . '/includes/stripe_config.php')) {
     require_once __DIR__ . '/includes/stripe_config.php';
@@ -30,31 +30,24 @@ if (!$secret || $secret === 'replace-with-random-secret-32chars') {
     exit;
 }
 
-$parts = explode('.', $token);
-if (count($parts) !== 3) {
+$parsed = rb_bridge_token_parse($token, (string) $secret);
+if ($parsed === null) {
     header('Location: https://calcforadvisors.com/account.php?msg=bridge_invalid');
     exit;
 }
 
-list($encId, $encExpiry, $sig) = $parts;
-$payload = $encId . '.' . $encExpiry;
-if (!hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) {
-    header('Location: https://calcforadvisors.com/account.php?msg=bridge_invalid');
-    exit;
-}
-
-$subId = (int) base64_decode($encId, true);
-$expiry = (int) base64_decode($encExpiry, true);
-if ($subId < 1 || $expiry < time()) {
+$subId = $parsed['id'];
+$expiry = $parsed['expiry'];
+if ($expiry < time()) {
     header('Location: https://calcforadvisors.com/account.php?msg=bridge_expired');
     exit;
 }
 
-$stmt = $conn->prepare('SELECT id, plan, status FROM calcforadvisors_subscribers WHERE id = ?');
+$stmt = $conn->prepare('SELECT id, plan, status, auth_session_version FROM calcforadvisors_subscribers WHERE id = ?');
 $stmt->bind_param('i', $subId);
 $stmt->execute();
-$stmt->bind_result($id, $plan, $status);
-if (!$stmt->fetch() || $status !== 'active') {
+$stmt->bind_result($id, $plan, $status, $sessionVersion);
+if (!$stmt->fetch() || $status !== 'active' || (int) $sessionVersion !== $parsed['session_version']) {
     $stmt->close();
     header('Location: https://calcforadvisors.com/account.php?msg=bridge_invalid');
     exit;

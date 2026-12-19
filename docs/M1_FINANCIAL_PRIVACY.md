@@ -14,13 +14,23 @@ M1 does not satisfy the full financial privacy requirement.
 2. Subscribers can request a reset link at `/auth/forgot-password.php` and
    `/calcforadvisors/request-set-password.php`. Links expire in one hour, work
    once, and are sent only to the registered email.
-3. Password change and reset increment `auth_session_version`. Later
+3. Reset links use an explicitly configured origin. Consumer links use
+   `auth.consumer_base_url`. Advisor links use
+   `stripe.calcforadvisors_base_url`. Host and forwarded-host headers are
+   ignored. Production origins must be HTTPS on the matching product host.
+   Development origins require `auth.allow_dev_origins` or
+   `RB_ALLOW_DEV_AUTH_ORIGIN=1`. Missing or untrusted origin configuration
+   fails closed.
+4. Password change and reset increment `auth_session_version`. Later
    authenticated requests fail closed when the session version is stale.
    An in-account consumer password change keeps the current session and ends
    the others. A reset ends existing sessions.
-4. `api/explain_results.php` rejects every request with HTTP 410 before
+5. Calculator bridge tokens are issued only for a current advisor session and
+   carry that session version. A token issued before a password change cannot
+   be redeemed afterward.
+6. `api/explain_results.php` rejects every request with HTTP 410 before
    reading the body or contacting OpenAI or Anthropic.
-5. Calculator pages hide Explain controls and state that personalized AI
+7. Calculator pages hide Explain controls and state that personalized AI
    explanations are unavailable. Browser-generated takeaways and local Roth
    and Social Security interpretation text remain.
 
@@ -33,9 +43,12 @@ Configure in `/etc/ronbelisle/config.php`:
 
 - database credentials already required by the applications
 - `auth.password_reset_secret`
-- `stripe.calcforadvisors_auth_secret` and `stripe.calcforadvisors_base_url`
+- `auth.consumer_base_url` = `https://ronbelisle.com`
+- `stripe.calcforadvisors_auth_secret` and
+  `stripe.calcforadvisors_base_url` = `https://calcforadvisors.com`
 - `email.transport = smtp` plus from-address and SMTP settings
 
+Do not set `auth.allow_dev_origins` in production.
 Do not deploy the application release before the session-version migration.
 Existing sessions without a bound version fail closed after the release.
 
@@ -47,24 +60,38 @@ cookies, billing metadata, and calculator requests still reach the server.
 Personalized AI is off, but other server-side financial processing remains.
 Hybrid local/encrypted storage is still a later milestone.
 
-## Test results
+## Automated regression tests
 
-Local verification on this development branch:
+These commands were run on this development branch against an isolated local
+database and fictitious `@example.invalid` accounts:
 
 - PHP lint: no syntax errors
 - `dev/test-*.php`: all runnable tests passed
-- `dev/test-m1-privacy.php`: 40 checks passed, covering reset expiration,
-  token reuse, session invalidation, removal of admin password replacement,
-  and rejection of direct AI requests without provider calls
+- `php dev/test-m1-privacy.php`: 48 checks covering reset expiration, token
+  reuse, helper-level session invalidation, configured reset origins,
+  Host/forwarded-host rejection, missing-origin fail-closed behavior, admin
+  password-page source checks, and direct AI rejection
+- `php dev/test-m1-http.php`: 29 checks covering public reset forms with
+  spoofed Host and forwarded-host headers, stale advisor bridge-token
+  requests, bridge-token redemption after a password change, normal bridge
+  use, and calculator API rejection after session invalidation
 - `dev/test-recent-signup-deletion.php`: skipped because
   `RB_SIGNUP_TEST_SOCKET` was not set
 - `node roth-conv/engine.test.js`: passed
 - `node dev/test-managed-vs-vanguard-projection.js`: passed
 - `node dev/test-phase7-client.js`: passed
 
-The M1 test uses fictitious `@example.invalid` accounts and synthetic
-financial text. It never prints reset tokens.
+The M1 tests never print reset tokens.
 
 ```bash
 php dev/test-m1-privacy.php
+php dev/test-m1-http.php
 ```
+
+## Manual checks
+
+No production or browser walkthrough was performed for this revision.
+Independent review should still confirm the public reset forms, advisor
+bridge, and calculator APIs on an isolated copy after the origin and SMTP
+settings are present. Production deployment remains pending separate
+approval.
