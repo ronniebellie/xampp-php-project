@@ -38,10 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'chang
             $password_error = (string) ($validated['error'] ?? 'Could not update password.');
         } else {
             $newHash = password_hash((string) $_POST['new_password'], PASSWORD_DEFAULT);
-            $upd = $conn->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+            $upd = $conn->prepare('UPDATE users SET password_hash = ?, auth_session_version = auth_session_version + 1 WHERE id = ?');
             $upd->bind_param('si', $newHash, $user_id);
-            if ($upd->execute() && $upd->affected_rows >= 0) {
-                $password_message = 'Your password has been updated.';
+            if ($upd->execute() && $upd->affected_rows === 1) {
+                require_once __DIR__ . '/includes/session_version.php';
+                rb_auth_bind_consumer_session_version($conn, $user_id);
+                $password_message = 'Your password has been updated. Other signed-in sessions were ended.';
             } else {
                 $password_error = 'Could not update password. Please try again.';
             }
@@ -381,7 +383,7 @@ $userName = isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User';
                 <ul style="color: #475569; line-height: 1.8; margin: 10px 0 20px 0;">
                     <li><strong>Save and compare unlimited scenarios</strong> — Store your calculator inputs and results, recall them later, and compare two scenarios side by side.</li>
                     <li><strong>Export PDF and CSV reports</strong> — Download professional PDF summaries or spreadsheet data for your records or advisors.</li>
-                    <li><strong>AI-generated plain-language explanations</strong> — After running any comparison, click "Explain my results" for a clear, educational breakdown of your specific numbers.</li>
+                    <li><strong>Browser-generated takeaways</strong> — Calculator pages still show local plain-language takeaways. Personalized AI explanations are unavailable.</li>
                     <li><strong>Advanced projections</strong> — See full year-by-year projections (e.g., ages 73–100) instead of limited previews.</li>
                     <li><strong>Ad-free experience</strong> — Use all tools without promotional interruptions.</li>
                 </ul>

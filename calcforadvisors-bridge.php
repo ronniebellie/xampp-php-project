@@ -62,6 +62,8 @@ if (!$stmt->fetch() || $status !== 'active') {
 $stmt->close();
 
 rb_bridge_authenticate((int) $id, $plan);
+require_once __DIR__ . '/includes/session_version.php';
+rb_auth_bind_advisor_session_version($conn, (int) $id);
 
 $target = rb_bridge_redirect($redirect);
 header('Location: ' . $target);

@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $result->fetch_assoc();
 
             if (empty($user['password_hash'])) {
-                $error = 'Your account is not set up yet. Please contact support to get started.';
+                $error = 'Your account is not set up yet. Use the password reset link to choose a password.';
             } elseif (password_verify($password, $user['password_hash'])) {
                 calcforadvisors_authenticate_subscriber($user);
 
@@ -144,6 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn">Log In</button>
         </form>
         <div class="footer-links">
+                <a href="request-set-password.php">Forgot your password?</a><br>
                 First time? <a href="register-free.php">Try free for 30 days</a>
         </div>
     </div>

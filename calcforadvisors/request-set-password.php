@@ -1,10 +1,37 @@
 <?php
 /**
- * Password setup by email is intentionally disabled because this site does not
- * use a transactional email provider.
+ * Subscriber-controlled password reset. Links go only to the registered email.
  */
 require_once __DIR__ . '/includes/init.php';
-$error = 'Password setup by email is not available. Please contact support for assistance.';
+require_once __DIR__ . '/includes/session_bootstrap.php';
+calcforadvisors_session_start();
+require_once __DIR__ . '/includes/csrf.php';
+require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
+require_once CALCFORADVISORS_INCLUDES . '/password_reset_request.php';
+
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow');
+
+$error = '';
+$message = '';
+$available = rb_password_reset_configured() && rb_mail_configured()
+    && defined('CALCFORADVISORS_AUTH_SECRET')
+    && CALCFORADVISORS_AUTH_SECRET !== ''
+    && CALCFORADVISORS_AUTH_SECRET !== 'replace-with-random-secret-32chars';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!calcforadvisors_csrf_validate(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+        http_response_code(403);
+        $error = 'Your session expired. Reload this page and try again.';
+    } elseif (!$available) {
+        $error = 'Password reset email is not available on this server. Please contact support.';
+    } else {
+        $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+        rb_password_reset_issue($conn, $email, 'advisor');
+        $message = rb_password_reset_generic_message();
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +40,7 @@ $error = 'Password setup by email is not available. Please contact support for a
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Set Up Password - calcforadvisors.com</title>
+    <title>Reset Password - calcforadvisors.com</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -67,9 +94,26 @@ $error = 'Password setup by email is not available. Please contact support for a
     <div class="auth-container">
         <a href="index.html" class="home-link">← Back to calcforadvisors.com</a>
         <div class="logo">
-            <h1>Set Up Your Password</h1>
+            <h1>Reset Your Password</h1>
         </div>
-        <div class="error"><?php echo htmlspecialchars($error); ?></div>
+        <?php if ($message): ?>
+            <div class="message"><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></div>
+        <?php endif; ?>
+        <?php if ($error): ?>
+            <div class="error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+        <?php endif; ?>
+        <?php if ($available && $message === ''): ?>
+            <form method="POST" action="">
+                <?php echo calcforadvisors_csrf_field(); ?>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required maxlength="254">
+                </div>
+                <button type="submit" class="btn">Send reset link</button>
+            </form>
+        <?php elseif (!$available): ?>
+            <div class="error">Password reset email is not available on this server. Please contact support.</div>
+        <?php endif; ?>
         <div class="footer-links" style="margin-top: 18px;">
             <a href="login.php">Back to login</a>
         </div>

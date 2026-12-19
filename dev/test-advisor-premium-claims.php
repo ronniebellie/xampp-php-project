@@ -26,7 +26,8 @@ foreach (['compareScenariosBtn', 'downloadPdfBtn', 'downloadCsvBtn'] as $id) {
 foreach (['function compareScenarios()', 'function downloadPDF()', 'function downloadCSV()', 'export PDFs and CSVs', 'save and compare scenarios'] as $claim) {
     $expect(strpos($required, $claim) === false, "Required vs Desired still contains unsupported behavior or copy: {$claim}");
 }
-$expect(substr_count($required, 'Premium lets you save and reload scenarios and receive an AI-generated plain-language explanation of your results.') === 2, 'Required vs Desired truthful Premium copy is missing from a Premium or upsell state.');
+$expect(substr_count($required, 'Premium lets you save and reload scenarios.') === 2, 'Required vs Desired truthful Premium copy is missing from a Premium or upsell state.');
+$expect(strpos($required, 'AI-generated') === false, 'Required vs Desired still claims AI-generated explanations.');
 
 $gapIndex = $read('ss-gap/index.php');
 $gapJs = $read('ss-gap/calculator.js');
@@ -42,13 +43,15 @@ foreach (['function downloadPDF()', 'function downloadCSV()', 'export PDF and CS
 }
 $expect(strpos($gapJs, 'function compareScenarios()') !== false, 'Social Security Gap Compare handler was removed.');
 $expect(strpos($gapJs, "CompareScenariosModal.open(SSG_API_BASE, 'ss-gap'") !== false, 'Social Security Gap Compare no longer opens the shared comparison modal.');
-$expect(substr_count($gapIndex, 'Premium lets you save, reload, and compare spending-gap scenarios and receive an AI-generated explanation of your results.') === 2, 'Social Security Gap truthful Premium copy is missing from a Premium or upsell state.');
+$expect(substr_count($gapIndex, 'Premium lets you save, reload, and compare spending-gap scenarios.') === 2, 'Social Security Gap truthful Premium copy is missing from a Premium or upsell state.');
+$expect(strpos($gapIndex, 'AI-generated') === false, 'Social Security Gap still claims AI-generated explanations.');
 
 $plan = $read('plan-success/index.php');
 foreach (['saveScenarioBtn', 'loadScenarioBtn', 'explainResultsBtnInResults'] as $id) {
     $expect(strpos($plan, 'id="' . $id . '"') !== false, "Plan Success lost {$id}.");
 }
-$expect(strpos($plan, 'Upgrade to Premium to save and reload scenarios and get AI-generated plain-language explanations of your results.') !== false, 'Plan Success truthful upsell copy is missing.');
+$expect(strpos($plan, 'Upgrade to Premium to save and reload scenarios.') !== false, 'Plan Success truthful upsell copy is missing.');
+$expect(strpos($plan, 'AI-generated') === false, 'Plan Success still claims AI-generated explanations.');
 $expect(strpos($plan, 'save and compare scenarios, export PDF and CSV') === false, 'Plan Success still makes unsupported Compare/PDF/CSV claims.');
 
 $survivor = $read('survivor-gap/index.php');
@@ -59,10 +62,10 @@ $expect(strpos($survivor, 'save and reload survivor gap scenarios') !== false, '
 $expect(strpos($survivor, 'save and compare survivor gap scenarios') === false, 'Survivor Gap still claims saved-scenario Compare.');
 
 $expectedFlags = [
-    'required-vs-desired-spending' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true],
-    'social-security-spending-gap' => ['save' => true, 'compare' => true, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true],
-    'plan-success-monte-carlo' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true],
-    'survivor-gap' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true],
+    'required-vs-desired-spending' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true],
+    'social-security-spending-gap' => ['save' => true, 'compare' => true, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true],
+    'plan-success-monte-carlo' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true],
+    'survivor-gap' => ['save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true],
 ];
 foreach ($expectedFlags as $id => $flags) {
     $calculator = rb_calculator_by_id($id);

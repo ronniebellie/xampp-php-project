@@ -921,12 +921,12 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
         <div class="premium-banner-content">
           <div class="premium-banner-text">
             <h2>Unlock Calculator Premium</h2>
-            <p>Save and compare scenarios, export PDF and CSV reports, AI-generated plain-language explanations of your specific results, and advanced projections.</p>
+            <p>Save and compare scenarios, export PDF and CSV reports, advanced projections.</p>
             <p class="premium-banner-pricing"><?php echo htmlspecialchars($premium_pricing_blurb); ?> <a href="premium.html#pricing">See pricing</a></p>
             <div class="premium-banner-features">
               <div class="premium-feature-item">Save & Compare Scenarios</div>
               <div class="premium-feature-item">PDF Reports</div>
-              <div class="premium-feature-item">AI Explain</div>
+              <div class="premium-feature-item">Local takeaways</div>
               <div class="premium-feature-item">Advanced Projections</div>
             </div>
           </div>
@@ -1152,7 +1152,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
             <div class="premium-banner-features">
               <div class="premium-feature-item">Save and compare scenarios</div>
               <div class="premium-feature-item">Export PDF and CSV reports</div>
-              <div class="premium-feature-item">AI-generated plain-language explanations of your specific results</div>
+              <div class="premium-feature-item">Local calculator takeaways</div>
               <div class="premium-feature-item">Advanced projections (10–20 year)</div>
               <div class="premium-feature-item">Ad-free experience</div>
             </div>

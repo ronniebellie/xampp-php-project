@@ -67,9 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd->bind_param('ssi', $token, $expires, $newId);
                 $upd->execute();
                 $upd->close();
-                $conn->close();
 
                 calcforadvisors_authenticate_subscriber(['id'=>$newId,'email'=>$email,'plan'=>'free','status'=>'active']);
+                $conn->close();
 
                 ob_end_clean();
                 header('Location: trial-setup.php?token=' . urlencode($token) . '&msg=welcome');

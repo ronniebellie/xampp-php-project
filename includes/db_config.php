@@ -17,3 +17,6 @@ try {
     http_response_code(503);
     exit('Service temporarily unavailable. Please try again.');
 }
+
+require_once __DIR__ . '/session_version.php';
+rb_auth_enforce_session_versions($conn);

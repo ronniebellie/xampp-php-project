@@ -6,7 +6,7 @@
 // 2. Get a key from https://console.anthropic.com/ (this is SEPARATE from your Cursor subscription).
 // 3. Used by api/explain_results.php to power Claude Fable 5 explanations for the advisor tier.
 //
-// IMPORTANT: If no key is configured, the AI Explain feature automatically falls back
-// to the cheaper OpenAI model. Claude Fable 5 stays dormant until a key is present.
+// IMPORTANT: Personalized AI explanations are disabled. Provider keys are unused
+// until a later reviewed change re-enables a privacy-preserving explanation path.
 
 define('ANTHROPIC_API_KEY', 'sk-ant-your-api-key-here');

@@ -504,8 +504,8 @@ $defaultRetirementAge = 67;
 
       <?php if ($isPremium): ?>
       <div class="explain-results-block" style="margin: 24px 0; padding: 24px; background: #f0fdf4; border: 2px solid #0d9488; border-radius: 12px;">
-        <button type="button" id="explainResultsBtnInResults" class="btn-primary" style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
-        <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Get AI-generated plain-language explanations of your specific plan.</p>
+        <button type="button" id="explainResultsBtnInResults" class="btn-primary" hidden style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
+        <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Plain-language takeaways on this page are generated in your browser. Personalized AI explanations are unavailable.</p>
       </div>
       <?php endif; ?>
 
@@ -540,7 +540,7 @@ $defaultRetirementAge = 67;
     <?php if (!$isPremium): ?>
     <?php
       $premium_upsell_headline = 'See what Premium adds to this plan';
-      $premium_upsell_text = 'Turn this plan into a decision you can revisit: unlock the full timeline, Monte Carlo stress test, PDF report, save and compare scenarios, CSV export, and plain-English AI explanations.';
+      $premium_upsell_text = 'Turn this plan into a decision you can revisit: unlock the full timeline, Monte Carlo stress test, PDF report, save and compare scenarios, and CSV export. Local takeaways stay on this page.';
       include(__DIR__ . '/../includes/premium-upsell-banner.php');
     ?>
     <?php endif; ?>

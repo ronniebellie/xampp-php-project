@@ -41,6 +41,8 @@ if ($email === null) {
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if (rb_password_token_redeem($conn, 'users', (int) $accountId, $oldHash, $hash)) {
+                    require_once __DIR__ . '/../includes/session_version.php';
+                    rb_auth_clear_consumer_session();
                     rb_csrf_rotate();
                     header('Location: login.php?msg=password_reset');
                     exit;
@@ -135,7 +137,7 @@ if ($email === null) {
             </form>
         <?php else: ?>
             <div class="footer-links">
-                Password reset by email is unavailable. Please contact support.
+                <a href="forgot-password.php">Request a new reset link</a>
             </div>
         <?php endif; ?>
     </div>

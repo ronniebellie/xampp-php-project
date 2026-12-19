@@ -76,12 +76,12 @@ $pageTitle = 'Administrator';
             </li>
             <li>
                 <a href="/admin/calcforadvisors-passwords.php">
-                    CalcForAdvisors Password Provisioning
+                    CalcForAdvisors Accounts
                 </a>
             </li>
             <li>
                 <a href="/admin/user-passwords.php">
-                    Consumer Account Password Reset
+                    Consumer Accounts
                 </a>
             </li>
         </ul>

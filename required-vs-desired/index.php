@@ -44,7 +44,7 @@ $isPremium = has_premium_access();
         <span id="saveStatus" style="color: #22543d; font-weight: 600;"></span>
     </div>
     <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568; line-height: 1.5;">
-        Premium lets you save and reload scenarios and receive an AI-generated plain-language explanation of your results.
+        Premium lets you save and reload scenarios.
     </p>
 </div>
 <?php endif; ?>
@@ -184,8 +184,8 @@ $isPremium = has_premium_access();
 
             <?php if ($isPremium): ?>
             <div class="explain-results-block" style="margin: 24px 0; padding: 24px; background: #f0fdf4; border: 2px solid #0d9488; border-radius: 12px;">
-                <button type="button" id="explainResultsBtnInResults" class="btn-primary" style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
-                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Get AI-generated plain-language explanations of your specific results.</p>
+                <button type="button" id="explainResultsBtnInResults" class="btn-primary" hidden style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
+                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Plain-language takeaways on this page are generated in your browser. Personalized AI explanations are unavailable.</p>
             </div>
             <?php endif; ?>
 
@@ -193,7 +193,7 @@ $isPremium = has_premium_access();
         </div>
 
         <?php if (!$isPremium): ?>
-        <?php $premium_upsell_text = 'Premium lets you save and reload scenarios and receive an AI-generated plain-language explanation of your results.'; include(__DIR__ . '/../includes/premium-upsell-banner.php'); ?>
+        <?php $premium_upsell_text = 'Premium lets you save and reload scenarios.'; include(__DIR__ . '/../includes/premium-upsell-banner.php'); ?>
         <?php endif; ?>
     </div>
 
@@ -652,7 +652,7 @@ $isPremium = has_premium_access();
                 if (btn) { btn.disabled = false; btn.textContent = origText; }
                 let resp;
                 try { resp = JSON.parse(text); } catch (e) {
-                    throw new Error('Server returned an unexpected response. The AI Explain feature may not be configured on this server, or try logging out and back in.');
+                    throw new Error('Personalized AI explanations are unavailable. Local takeaways remain on this page.');
                 }
                 if (resp.error) throw new Error(resp.error);
                 showExplainModal(resp.explanation, { calculatorType: 'required-vs-desired', resultsSummary: summary });

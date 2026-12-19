@@ -32,9 +32,9 @@ if (rb_consumer_has_premium($conn,(int)$_SESSION['user_id'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Start a 7-day free trial of Premium. Save scenarios, export PDF/CSV, AI explanations, and more across all calculators.">
+    <meta name="description" content="Start a 7-day free trial of Premium. Save scenarios, export PDF/CSV, and more across supported calculators.">
     <title>Subscribe to Premium - Ron Belisle Financial Planning</title>
-    <?php $og_title = 'Subscribe to Premium - Ron Belisle Financial Planning'; $og_description = 'Start a 7-day free trial of Premium. Save scenarios, export PDF/CSV, AI explanations, and more across all calculators.'; include(__DIR__ . '/includes/og-twitter-meta.php'); ?>
+    <?php $og_title = 'Subscribe to Premium - Ron Belisle Financial Planning'; $og_description = 'Start a 7-day free trial of Premium. Save scenarios, export PDF/CSV, and more across supported calculators.'; include(__DIR__ . '/includes/og-twitter-meta.php'); ?>
     <?php include(__DIR__ . '/includes/analytics.php'); ?>
     <link rel="stylesheet" href="css/shared-styles.css">
     <script src="https://js.stripe.com/v3/"></script>

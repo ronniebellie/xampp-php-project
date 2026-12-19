@@ -177,8 +177,8 @@ $rb_includes = dirname(__DIR__, 2) . '/includes';
             <div id="resultsContent"></div>
             <?php if ($isPremium): ?>
             <div class="explain-results-block" style="margin: 24px 0; padding: 24px; background: #f0fdf4; border: 2px solid #0d9488; border-radius: 12px;">
-                <button type="button" id="explainResultsBtnInResults" class="btn-primary" style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
-                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Get AI-generated plain-language explanations of your specific results.</p>
+                <button type="button" id="explainResultsBtnInResults" class="btn-primary" hidden style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
+                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Plain-language takeaways on this page are generated in your browser. Personalized AI explanations are unavailable.</p>
             </div>
             <?php endif; ?>
         </div>
@@ -186,7 +186,7 @@ $rb_includes = dirname(__DIR__, 2) . '/includes';
         <?php if (!$isPremium): ?>
             <?php
             $premium_upsell_headline = 'Unlock Premium for This Calculator';
-            $premium_upsell_text = 'Get AI-generated plain-language explanations of your results. Review the supported inherited-IRA scope and assumptions before sharing.';
+            $premium_upsell_text = 'Review the supported inherited-IRA scope and assumptions before sharing.';
             $premium_upsell_link = '/premium.html';
             include(__DIR__ . '/../../includes/premium-upsell-banner.php');
             ?>

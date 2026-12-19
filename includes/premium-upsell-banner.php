@@ -1,7 +1,7 @@
 <?php
 if (!function_exists('get_premium_upsell_url')) require_once __DIR__ . '/has_premium_access.php';
 $premium_upsell_headline = isset($premium_upsell_headline) ? $premium_upsell_headline : 'See what Premium adds to this plan';
-$premium_upsell_text = isset($premium_upsell_text) ? $premium_upsell_text : 'Turn this result into a decision you can revisit: compare another path, save the scenario, export a report, and get a plain-English explanation of your specific numbers.';
+$premium_upsell_text = isset($premium_upsell_text) ? $premium_upsell_text : 'Turn this result into a decision you can revisit: compare another path, save the scenario, and export a report. Local takeaways stay on the calculator page.';
 if (!isset($premium_upsell_link)) {
     $premium_upsell_link = get_premium_upsell_url((isset($isLoggedIn) && $isLoggedIn) || !empty($_SESSION['calcforadvisors_subscriber_id']));
 }

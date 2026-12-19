@@ -11,7 +11,9 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 ?>
 <script src="/js/dialog-accessibility.js"></script>
 <script src="/js/calculator-results-accessibility.js"></script>
+<script src="/js/ai-explain-unavailable.js"></script>
 <style>
+#explainResultsBtn, #explainResultsBtnInResults, #explainResultsModalOverlay { display: none !important; }
 :focus-visible { outline: 3px solid #1769aa; outline-offset: 3px; }
 .rb-print-context { display: none; }
 .rb-result-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -51,7 +51,7 @@ function rb_calculator_catalog(): array
             'description' => 'Build a year-by-year retirement plan combining savings, Social Security, spending, RMDs, and estimated federal taxes.',
             'master_category' => 'build-plan', 'display_order' => 10,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'retirement-planning',
         ],
         'social-security-claiming-analyzer' => [
@@ -60,7 +60,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare claiming ages and see how monthly and lifetime Social Security benefits change over time.',
             'master_category' => 'social-security', 'display_order' => 20,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'social-security',
         ],
         'early-exit-social-security-impact' => [
@@ -69,7 +69,7 @@ function rb_calculator_catalog(): array
             'description' => 'Estimate how stopping work earlier than planned can reduce the benefit assumed by an SSA statement.',
             'master_category' => 'social-security', 'display_order' => 30,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'social-security',
         ],
         'social-security-survivor-impact' => [
@@ -78,7 +78,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare couples claiming strategies, survivor income, longevity assumptions, and lifetime household benefits.',
             'master_category' => 'social-security', 'display_order' => 40,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'social-security',
         ],
         'social-security-spending-gap' => [
@@ -87,7 +87,7 @@ function rb_calculator_catalog(): array
             'description' => 'Calculate the retirement spending gap remaining after Social Security and the portfolio needed to support it.',
             'master_category' => 'social-security', 'display_order' => 50,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'social-security',
         ],
         'retirement-spending-checkup' => [
@@ -95,8 +95,8 @@ function rb_calculator_catalog(): array
             'route' => '/retirement-spending-checkup/',
             'description' => 'Estimate a retirement budget, guaranteed income, spending gap, and whether savings appear on track.',
             'master_category' => 'income-spending', 'display_order' => 60,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => false,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => false,
             'advisor' => true, 'advisor_category' => 'retirement-planning',
         ],
         'retirement-timeline-checklist' => [
@@ -104,8 +104,8 @@ function rb_calculator_catalog(): array
             'route' => '/retirement-timeline/',
             'description' => 'Turn a target retirement date into a phased preparation checklist through the first year of retirement.',
             'master_category' => 'build-plan', 'display_order' => 70,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => false,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => false,
             'advisor' => false, 'advisor_category' => null,
         ],
         'pension-vs-lump-sum' => [
@@ -113,8 +113,8 @@ function rb_calculator_catalog(): array
             'route' => '/pension-vs-lump-sum/',
             'description' => 'Compare pension income with a lump sum using payback timing, investment assumptions, and life expectancy.',
             'master_category' => 'income-spending', 'display_order' => 80,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'retirement-planning',
         ],
         'future-value' => [
@@ -132,7 +132,7 @@ function rb_calculator_catalog(): array
             'description' => 'Separate essential and discretionary spending to estimate minimum and desired retirement portfolios.',
             'master_category' => 'income-spending', 'display_order' => 100,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'retirement-planning',
         ],
         'roth-conversion' => [
@@ -141,7 +141,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare conversion and no-conversion strategies including taxes, RMDs, IRMAA, NIIT, and survivor effects.',
             'master_category' => 'taxes-rmd', 'display_order' => 110,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'tax-roth-rmd',
         ],
         'rmd-impact' => [
@@ -150,7 +150,7 @@ function rb_calculator_catalog(): array
             'description' => 'Project required minimum distributions, balances, taxes, and retirement income over time.',
             'master_category' => 'taxes-rmd', 'display_order' => 120,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'tax-roth-rmd',
         ],
         'plan-success-monte-carlo' => [
@@ -159,7 +159,7 @@ function rb_calculator_catalog(): array
             'description' => 'Stress-test whether a portfolio may support withdrawals across randomized market-return scenarios.',
             'master_category' => 'build-plan', 'display_order' => 130,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'retirement-planning',
         ],
         'survivor-gap' => [
@@ -168,7 +168,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare single-life and joint-life pension income and estimate insurance needed for a surviving spouse.',
             'master_category' => 'estate-survivor', 'display_order' => 140,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'survivor-estate',
         ],
         'debt-payoff' => [
@@ -185,8 +185,8 @@ function rb_calculator_catalog(): array
             'route' => '/estate-planning/inherited-ira-impact/',
             'description' => 'Model owner and heir taxes, Roth conversions, and inherited IRA withdrawals under a 10-year rule.',
             'master_category' => 'estate-survivor', 'display_order' => 160,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'survivor-estate',
         ],
         'safe-withdrawal-rate-fee-impact' => [
@@ -194,8 +194,8 @@ function rb_calculator_catalog(): array
             'route' => '/swr-fee-impact/',
             'description' => 'Estimate how advisory and fund fees affect retirement spending capacity and ending wealth.',
             'master_category' => 'investments-fees', 'display_order' => 170,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'investment-fees',
         ],
         'managed-portfolio-vs-vanguard' => [
@@ -204,7 +204,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare managed-portfolio fees and lost growth with a low-cost Vanguard index approach.',
             'master_category' => 'investments-fees', 'display_order' => 180,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => true, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'investment-fees',
         ],
         'vanguard-pas-vs-target-date' => [
@@ -213,7 +213,7 @@ function rb_calculator_catalog(): array
             'description' => 'Compare Vanguard Personal Advisor fees with a self-managed blend of target-date funds.',
             'master_category' => 'investments-fees', 'display_order' => 190,
             'active' => true, 'free' => true, 'premium' => true,
-            'save' => true, 'compare' => false, 'pdf' => true, 'csv' => true, 'ai' => true, 'charts' => true,
+            'save' => true, 'compare' => false, 'pdf' => true, 'csv' => true, 'ai' => false, 'charts' => true,
             'advisor' => true, 'advisor_category' => 'investment-fees',
         ],
         'emergency-fund-builder' => [
@@ -257,8 +257,8 @@ function rb_calculator_catalog(): array
             'route' => '/401k-on-track/',
             'description' => 'Project retirement-account growth and estimate whether current savings and contributions are on track.',
             'master_category' => 'build-plan', 'display_order' => 240,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => true,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => true,
             'advisor' => false, 'advisor_category' => null,
         ],
         'nest-egg-target' => [
@@ -266,8 +266,8 @@ function rb_calculator_catalog(): array
             'route' => '/nest-egg-target/',
             'description' => 'Estimate a retirement nest-egg target from desired income, guaranteed income, and a withdrawal rate.',
             'master_category' => 'build-plan', 'display_order' => 250,
-            'active' => true, 'free' => true, 'premium' => true,
-            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => true, 'charts' => false,
+            'active' => true, 'free' => true, 'premium' => false,
+            'save' => false, 'compare' => false, 'pdf' => false, 'csv' => false, 'ai' => false, 'charts' => false,
             'advisor' => false, 'advisor_category' => null,
         ],
         'compound-interest' => [

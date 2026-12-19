@@ -56,7 +56,7 @@ $isPremium = has_premium_access();
         <span id="saveStatus" style="color: #22543d; font-weight: 600;"></span>
     </div>
     <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568; line-height: 1.5;">
-        Premium lets you save, reload, and compare spending-gap scenarios and receive an AI-generated explanation of your results.
+        Premium lets you save, reload, and compare spending-gap scenarios.
     </p>
 </div>
 <?php endif; ?>
@@ -145,8 +145,8 @@ $isPremium = has_premium_access();
 
             <?php if ($isPremium): ?>
             <div class="explain-results-block" style="margin: 24px 0; padding: 24px; background: #f0fdf4; border: 2px solid #0d9488; border-radius: 12px;">
-                <button type="button" id="explainResultsBtnInResults" class="btn-primary" style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
-                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Get AI-generated plain-language explanations of your specific results.</p>
+                <button type="button" id="explainResultsBtnInResults" class="btn-primary" hidden style="background: #0d9488; color: white; font-size: 16px; padding: 14px 28px; font-weight: 700;">🤖 Explain my results</button>
+                <p style="margin: 12px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">Plain-language takeaways on this page are generated in your browser. Personalized AI explanations are unavailable.</p>
             </div>
             <?php endif; ?>
             <?php $share_title = 'Spending Gap (SS Gap) Calculator'; $share_text = 'Check out the Spending Gap calculator at ronbelisle.com — see how much portfolio you need to fill the gap between Social Security and expenses.'; include(__DIR__ . '/../includes/share-results-block.php'); ?>
@@ -155,7 +155,7 @@ $isPremium = has_premium_access();
         <?php if (!$isPremium): ?>
         <?php
         $premium_upsell_headline = 'Unlock Premium Features';
-        $premium_upsell_text = 'Premium lets you save, reload, and compare spending-gap scenarios and receive an AI-generated explanation of your results.';
+        $premium_upsell_text = 'Premium lets you save, reload, and compare spending-gap scenarios.';
         include(__DIR__ . '/../includes/premium-upsell-banner.php');
         ?>
         <?php endif; ?>

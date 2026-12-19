@@ -176,7 +176,7 @@ $isPremium = has_premium_access();
     <?php if (!$isPremium): ?>
     <?php
     $premium_upsell_headline = 'Unlock Premium Features';
-    $premium_upsell_text = 'Upgrade to Premium to save and compare student loan payoff scenarios, export PDF and CSV reports, and get AI-generated plain-language explanations of your specific results.';
+    $premium_upsell_text = 'Upgrade to Premium to save and compare student loan payoff scenarios, export PDF and CSV reports.';
     include(__DIR__ . '/../includes/premium-upsell-banner.php');
     ?>
     <?php endif; ?>

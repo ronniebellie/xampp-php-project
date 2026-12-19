@@ -33,7 +33,7 @@ function rb_password_token_redeem($conn, string $table, int $id, ?string $oldHas
 {
     if (!in_array($table, ['users', 'calcforadvisors_subscribers'], true)) throw new InvalidArgumentException('Invalid account table.');
     $active = $table === 'calcforadvisors_subscribers' ? " AND status = 'active'" : '';
-    $stmt = $conn->prepare("UPDATE {$table} SET password_hash = ? WHERE id = ? AND BINARY password_hash <=> BINARY ?" . $active);
+    $stmt = $conn->prepare("UPDATE {$table} SET password_hash = ?, auth_session_version = auth_session_version + 1 WHERE id = ? AND BINARY password_hash <=> BINARY ?" . $active);
     $stmt->bind_param('sis', $newHash, $id, $oldHash);
     $stmt->execute();
     $updated = $stmt->affected_rows === 1;

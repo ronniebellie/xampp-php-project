@@ -12,6 +12,12 @@ function calcforadvisors_authenticate_subscriber(array $subscriber): void {
     $_SESSION['calcforadvisors_subscriber_email'] = (string) $subscriber['email'];
     $_SESSION['calcforadvisors_subscriber_plan'] = (string) $subscriber['plan'];
     $_SESSION['calcforadvisors_subscriber_status'] = (string) $subscriber['status'];
+    global $conn;
+    require_once dirname(__DIR__) . '/includes/session_version.php';
+    if (!$conn instanceof mysqli) {
+        throw new RuntimeException('Session version unavailable');
+    }
+    rb_auth_bind_advisor_session_version($conn, (int) $subscriber['id']);
     calcforadvisors_session_regenerate_for_auth();
     calcforadvisors_csrf_rotate();
 }

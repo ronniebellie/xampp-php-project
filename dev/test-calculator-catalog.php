@@ -23,11 +23,11 @@ $root = dirname(__DIR__);
 
 catalog_assert(count($active) === 27, 'Expected exactly 27 active calculators.');
 catalog_assert($totals['free'] === 27, 'Expected exactly 27 free calculators.');
-catalog_assert($totals['premium'] === 20, 'Expected exactly 20 calculators with working Premium capability.');
+catalog_assert($totals['premium'] === 13, 'Expected exactly 13 calculators with working Premium capability.');
 catalog_assert($totals['save'] === 13, 'Expected exactly 13 calculators with working Save support.');
 catalog_assert($totals['pdf'] === 8, 'Expected exactly 8 calculators with working PDF support.');
 catalog_assert($totals['csv'] === 8, 'Expected exactly 8 calculators with working CSV support.');
-catalog_assert($totals['ai'] === 19, 'Expected exactly 19 calculators with working AI Explain support.');
+catalog_assert($totals['ai'] === 0, 'Expected personalized AI Explain to be disabled on every calculator.');
 catalog_assert($totals['compare'] === 9, 'Expected exactly 9 calculators with working saved-scenario comparison.');
 catalog_assert(count($advisor) === 16, 'Expected exactly 16 curated advisor calculators.');
 

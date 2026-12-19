@@ -45,12 +45,6 @@ if (!str_starts_with($pdfBytes, '%PDF-')) throw new RuntimeException('Invalid PD
 if (isset($argv[2])) {file_put_contents($argv[2] . '.pdf', $pdfBytes); file_put_contents($argv[2] . '.csv', $csv);}
 fwrite(STDOUT, "PAS real CSV and PDF rendering passed: matching annual bucket rows and depletion metadata.\n");
 
-// Evaluate the actual pure prompt construction, for both initial and follow-up requests.
 $source=file_get_contents($root.'/api/explain_results.php');
-$a=strpos($source,'// Build prompt');$b=strpos($source,"$"."messages =",$a);
-foreach([false,true] as $is_follow_up) {
-    $calculator_type='vanguard-pas-vs-target-date';eval(substr($source,$a,$b-$a));
-    foreach(['same gross return','direct difference','inflation-adjusted','unfunded spending','Legacy percentage','fees once'] as $phrase)if(!str_contains($system_prompt,$phrase))throw new RuntimeException('Missing AI cost context');
-    if(str_contains($system_prompt,'Monte Carlo')||str_contains($system_prompt,'Total Opportunity Cost'))throw new RuntimeException('Retired AI framing');
-}
-fwrite(STDOUT,"PAS deterministic AI instructions passed for initial and follow-up prompts.\n");
+if(!str_contains($source,'http_response_code(410)')||str_contains($source,'results_summary')||str_contains($source,'curl_init'))throw new RuntimeException('PAS AI endpoint is not disabled before payload processing');
+fwrite(STDOUT,"PAS personalized AI endpoint is disabled before payload or provider work.\n");

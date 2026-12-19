@@ -1,17 +1,40 @@
 # Email-dependent account flows
 
-This site intentionally does not use a transactional email provider.
+M1 restores subscriber-controlled password reset. Administrators cannot choose
+or replace consumer or CalcForAdvisors passwords.
 
-The following email-dependent flows are disabled:
+Reset links:
 
-- Consumer password-reset requests at `/auth/forgot-password.php`.
-- CalcForAdvisors password setup by email at `/calcforadvisors/request-set-password.php`.
-- CalcForAdvisors welcome and administrator notifications from the Stripe webhook.
+- go only to the registered account email
+- expire after one hour
+- are single-use because they are bound to the current password hash
+- are never shown on administrator pages or written to application logs
 
-The CalcForAdvisors Stripe webhook still records and updates subscriber billing
-state. It does not attempt to send email. The free-trial registration flow can
-still create a password directly in the browser.
+Issuance fails closed when transactional email or the reset signing secret is
+not configured. There is no administrator fallback.
 
-If transactional email is reintroduced later, add a provider behind a reviewed
-single send boundary, restore the account-flow links and messages, and store its
-credentials only in `/etc/ronbelisle/config.php` or an equivalent secret store.
+Required production configuration lives in `/etc/ronbelisle/config.php` or
+environment variables:
+
+```php
+'auth' => [
+    'password_reset_secret' => 'replace-with-a-long-random-secret',
+],
+'email' => [
+    'transport' => 'smtp',
+    'from' => 'noreply@your-domain',
+    'from_name' => 'Ron Belisle',
+    'smtp_host' => 'smtp.example.invalid',
+    'smtp_port' => 587,
+    'smtp_user' => '',
+    'smtp_pass' => '',
+    'smtp_secure' => 'tls',
+],
+```
+
+The `log` transport is for isolated tests only and also requires
+`RB_MAIL_ALLOW_LOG=1`. Do not enable it in production.
+
+CalcForAdvisors welcome and administrator notification email from the Stripe
+webhook remain disabled. The free-trial registration flow can still create a
+password directly in the browser.

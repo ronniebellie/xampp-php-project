@@ -209,6 +209,13 @@ if (!function_exists('rb_auth_login_user')) {
         $_SESSION['user_name'] = $user['full_name'];
         $_SESSION['subscription_status'] = $user['subscription_status'] ?? 'free';
 
+        global $conn;
+        require_once __DIR__ . '/session_version.php';
+        if (!$conn instanceof mysqli) {
+            throw new RuntimeException('Session version unavailable');
+        }
+        rb_auth_bind_consumer_session_version($conn, (int) $user['id']);
+
         rb_session_regenerate_for_auth();
         rb_csrf_rotate();
         rb_session_set_remember($remember);

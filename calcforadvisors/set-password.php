@@ -43,6 +43,8 @@ if ($email === null) {
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if (rb_password_token_redeem($conn, 'calcforadvisors_subscribers', (int) $accountId, $oldHash, $hash)) {
+                    require_once CALCFORADVISORS_INCLUDES . '/session_version.php';
+                    rb_auth_clear_advisor_session();
                     calcforadvisors_csrf_rotate();
                     header('Location: login.php?msg=password_set');
                     exit;
@@ -115,7 +117,7 @@ if ($email === null) {
         </div>
         <?php if ($error && !$showForm): ?>
             <div class="error"><?php echo htmlspecialchars($error); ?></div>
-            <p style="text-align: center;">Password setup by email is unavailable. Please contact support.</p>
+            <p style="text-align: center;"><a href="request-set-password.php">Request a new reset link</a></p>
         <?php elseif ($showForm): ?>
             <?php if ($error): ?>
                 <div class="error"><?php echo htmlspecialchars($error); ?></div>

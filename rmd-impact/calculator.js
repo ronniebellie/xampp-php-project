@@ -1412,7 +1412,7 @@ function explainResults() {
         if (btn) { btn.disabled = false; btn.textContent = origText; }
         let resp;
         try { resp = JSON.parse(text); } catch (e) {
-            throw new Error('Server returned an unexpected response. Try logging out and back in, or check if the AI Explain feature is configured.');
+            throw new Error('Personalized AI explanations are unavailable. Local takeaways remain on this page.');
         }
         if (resp.error) throw new Error(resp.error);
         showExplainModal(resp.explanation, { calculatorType: 'rmd-impact', resultsSummary: summary });

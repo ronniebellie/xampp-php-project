@@ -60,8 +60,8 @@ foreach(['ss'=>'$fra =','ss_summary'=>'$life =','ss_early_exit'=>'$scenarios =',
  $source=file_get_contents($root.'/api/generate_'.$endpoint.'_pdf.php');
  p7check(strpos($source,'rb_pdf_data($data)')<strpos($source,$alias),'sanitize before report aliases');
 }
-p7check(!str_contains($ai,"empty(\$data['results_summary'])"),'zero summary not rejected downstream');
-p7check(str_contains($ai,'rb_csrf_validate')&&str_contains($ai,'session_write_close')&&!str_contains($ai,'CREATE TABLE'),'AI CSRF/session/no DDL');
+p7check(str_contains($ai,'http_response_code(410)')&&str_contains($ai,'Personalized AI explanations are unavailable'),'AI endpoint rejects as unavailable');
+p7check(!str_contains($ai,'rb_read_api_json')&&!str_contains($ai,'results_summary')&&!str_contains($ai,'openai_config')&&!str_contains($ai,'anthropic_config')&&!str_contains($ai,'curl_init'),'AI endpoint rejects before payload or provider work');
 ob_start();include $root.'/sitemap.php';$xml=ob_get_clean();
 p7check(!str_contains($xml,'<lastmod>'),'no invented sitemap dates');
 foreach(rb_calculator_catalog() as $calc)if($calc['active'])p7check(substr_count($xml,'https://ronbelisle.com'.$calc['route'].'</loc>')===1,'catalog sitemap route '.$calc['route']);
