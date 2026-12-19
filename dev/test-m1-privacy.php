@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/dev/m1_test_guard.php';
+rb_m1_guard_before_sql();
+
 $checks = 0;
 function m1check(bool $ok, string $message): void
 {
@@ -12,22 +15,39 @@ function m1check(bool $ok, string $message): void
     }
 }
 
-$host = getenv('RB_M1_DB_HOST') ?: '127.0.0.1';
-$name = getenv('RB_M1_DB_NAME') ?: 'rb_m1_privacy_test';
-$user = getenv('RB_M1_DB_USER') ?: 'rb_m1';
-$pass = getenv('RB_M1_DB_PASS') ?: 'rb_m1_test_only';
+$fixture = rb_m1_open_disposable_database();
+$host = $fixture['host'];
+$name = $fixture['name'];
+$user = $fixture['user'];
+$pass = $fixture['pass'];
+$rateDir = $fixture['rate_dir'];
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $db = @new mysqli($host, $user, $pass, $name);
 if ($db->connect_error) {
-    fwrite(STDERR, "SKIP M1 privacy tests: isolated local database is unavailable.\n");
-    exit(0);
+    throw new RuntimeException('Disposable M1 database connection failed.');
 }
 $db->set_charset('utf8mb4');
 
-$db->query('DROP TABLE IF EXISTS users');
-$db->query('DROP TABLE IF EXISTS calcforadvisors_subscribers');
-$db->query('DROP TABLE IF EXISTS schema_migrations');
+$engine = (string) $db->query('SELECT VERSION()')->fetch_row()[0];
+m1check($engine !== '', 'database engine version is available');
+m1check(str_starts_with($name, 'rb_m1_test_'), 'privacy tests use a disposable database');
+$grants = [];
+$grantResult = $db->query('SHOW GRANTS');
+while ($grantResult && ($row = $grantResult->fetch_row())) {
+    $grants[] = $row[0];
+}
+$grantText = implode("\n", $grants);
+$otherDatabaseGrant = false;
+foreach ($grants as $grant) {
+    if (preg_match('/ ON `?([^`.\s]+)`?\.\* /', $grant, $match) && $match[1] !== '*' && $match[1] !== $name) {
+        $otherDatabaseGrant = true;
+    }
+}
+m1check(str_contains($grantText, 'ON `' . $name . '`.*') && !$otherDatabaseGrant, 'privacy test credentials are limited to the disposable database');
+$foreign = @new mysqli($host, $user, $pass, 'rb_m1_privacy_test');
+m1check($foreign->connect_error !== null && $foreign->connect_error !== '', 'privacy test credentials cannot open another local database');
+
 m1check($db->query("CREATE TABLE schema_migrations (migration_name VARCHAR(191) NOT NULL PRIMARY KEY) ENGINE=InnoDB") === true, 'schema_migrations table');
 m1check($db->query("CREATE TABLE users (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -55,6 +75,14 @@ do {
         $result->free();
     }
 } while ($db->more_results() && $db->next_result());
+m1check($db->errno === 0, 'session version migration finished without error');
+m1check($db->multi_query($migration) === true, 'session version migration is safe to reapply');
+do {
+    if ($result = $db->store_result()) {
+        $result->free();
+    }
+} while ($db->more_results() && $db->next_result());
+m1check($db->errno === 0, 'reapplied session version migration finished without error');
 
 $consumerEmail = 'm1-consumer@example.invalid';
 $advisorEmail = 'm1-advisor@example.invalid';
@@ -108,8 +136,8 @@ file_put_contents($configPath, "<?php\nreturn " . var_export([
     ],
 ], true) . ";\n");
 
-$issue = static function (string $email, string $product) use ($configPath, $root): array {
-    $code = 'putenv("RB_CONFIG_FILE=' . $configPath . '"); putenv("RB_MAIL_ALLOW_LOG=1");'
+$issue = static function (string $email, string $product) use ($configPath, $root, $rateDir): array {
+    $code = 'putenv("RB_CONFIG_FILE=' . $configPath . '"); putenv("RB_MAIL_ALLOW_LOG=1"); putenv("RB_AUTH_RATE_DIR=' . $rateDir . '");'
         . ' $_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_SERVER["HTTP_HOST"]="evil.example.invalid"; $_SERVER["HTTP_X_FORWARDED_HOST"]="forwarded.example.invalid";'
         . ' require ' . var_export($root . '/includes/db_config.php', true) . ';'
         . ' require ' . var_export($root . '/includes/password_reset_request.php', true) . ';'
@@ -155,8 +183,8 @@ file_put_contents($missingOriginConfig, "<?php\nreturn " . var_export([
         'log_dir' => $mailDir,
     ],
 ], true) . ";\n");
-$missingOriginIssue = static function (string $email, string $product) use ($missingOriginConfig, $root): bool {
-    $code = 'putenv("RB_CONFIG_FILE=' . $missingOriginConfig . '"); putenv("RB_MAIL_ALLOW_LOG=1");'
+$missingOriginIssue = static function (string $email, string $product) use ($missingOriginConfig, $root, $rateDir): bool {
+    $code = 'putenv("RB_CONFIG_FILE=' . $missingOriginConfig . '"); putenv("RB_MAIL_ALLOW_LOG=1"); putenv("RB_AUTH_RATE_DIR=' . $rateDir . '");'
         . ' $_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_SERVER["HTTP_HOST"]="ronbelisle.com";'
         . ' require ' . var_export($root . '/includes/db_config.php', true) . ';'
         . ' require ' . var_export($root . '/includes/password_reset_request.php', true) . ';'
@@ -252,4 +280,5 @@ foreach (glob($sessionDir . '/*') ?: [] as $file) {
 }
 rmdir($sessionDir);
 
-echo "M1 privacy tests passed ({$checks} checks).\n";
+$fixture['cleanup']();
+echo "M1 privacy tests passed ({$checks} checks) on {$engine}.\n";

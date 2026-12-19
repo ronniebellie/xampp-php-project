@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/dev/m1_test_guard.php';
+rb_m1_guard_before_sql();
+
 $checks = 0;
 function m1http(bool $ok, string $message): void
 {
@@ -12,24 +15,30 @@ function m1http(bool $ok, string $message): void
     }
 }
 
-$host = getenv('RB_M1_DB_HOST') ?: '127.0.0.1';
-$name = getenv('RB_M1_DB_NAME') ?: 'rb_m1_privacy_test';
-$user = getenv('RB_M1_DB_USER') ?: 'rb_m1';
-$pass = getenv('RB_M1_DB_PASS') ?: 'rb_m1_test_only';
+$fixture = rb_m1_open_disposable_database();
+$host = $fixture['host'];
+$name = $fixture['name'];
+$user = $fixture['user'];
+$pass = $fixture['pass'];
+$rateDir = $fixture['rate_dir'];
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $db = @new mysqli($host, $user, $pass, $name);
 if ($db->connect_error) {
-    fwrite(STDERR, "SKIP M1 HTTP tests: isolated local database is unavailable.\n");
-    exit(0);
+    throw new RuntimeException('Disposable M1 HTTP database connection failed.');
 }
 $db->set_charset('utf8mb4');
+m1http(str_starts_with($name, 'rb_m1_test_'), 'HTTP tests use a disposable database');
+
+$sharedRateDir = sys_get_temp_dir() . '/rb-auth-attempts';
+$sharedMarker = $sharedRateDir . '/m1-shared-marker-' . bin2hex(random_bytes(4));
+$sharedDirExisted = is_dir($sharedRateDir);
+if (!$sharedDirExisted) {
+    mkdir($sharedRateDir, 0700);
+}
+file_put_contents($sharedMarker, 'keep');
 
 foreach ([
-    'DROP TABLE IF EXISTS users',
-    'DROP TABLE IF EXISTS calcforadvisors_subscribers',
-    'DROP TABLE IF EXISTS calcforadvisors_scenarios',
-    'DROP TABLE IF EXISTS schema_migrations',
     "CREATE TABLE schema_migrations (migration_name VARCHAR(191) NOT NULL PRIMARY KEY)",
     "CREATE TABLE users (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -116,22 +125,20 @@ file_put_contents($configPath, "<?php\nreturn " . var_export([
     ],
 ], true) . ";\n");
 
-$rateDir = sys_get_temp_dir() . '/rb-auth-attempts';
-if (is_dir($rateDir)) {
-    foreach (glob($rateDir . '/*') ?: [] as $file) {
-        unlink($file);
-    }
-}
-
 $port = 18749;
-$serverLog = '/tmp/rb-m1-http-server.log';
+$serverLog = sys_get_temp_dir() . '/rb-m1-http-server-' . bin2hex(random_bytes(4)) . '.log';
 $descriptor = [0 => ['pipe', 'r'], 1 => ['file', $serverLog, 'w'], 2 => ['file', $serverLog, 'a']];
 $process = proc_open(
     [PHP_BINARY, '-d', 'session.save_path=' . $sessionDir, '-S', '127.0.0.1:' . $port, '-t', $root],
     $descriptor,
     $pipes,
     $root,
-    ['RB_CONFIG_FILE' => $configPath, 'RB_MAIL_ALLOW_LOG' => '1']
+    [
+        'PATH' => getenv('PATH') ?: '/usr/bin:/bin',
+        'RB_CONFIG_FILE' => $configPath,
+        'RB_MAIL_ALLOW_LOG' => '1',
+        'RB_AUTH_RATE_DIR' => $rateDir,
+    ]
 );
 m1http(is_resource($process), 'local HTTP test server started');
 usleep(250000);
@@ -265,6 +272,11 @@ m1http(!is_array($staleSaveJson) || empty($staleSaveJson['success']), 'invalidat
 
 proc_terminate($process);
 proc_close($process);
+m1http(is_file($sharedMarker) && file_get_contents($sharedMarker) === 'keep', 'HTTP tests leave the shared rate-limit directory untouched');
+unlink($sharedMarker);
+if (!$sharedDirExisted && is_dir($sharedRateDir) && !(glob($sharedRateDir . '/*') ?: [])) {
+    rmdir($sharedRateDir);
+}
 foreach (glob($mailDir . '/*') ?: [] as $file) {
     unlink($file);
 }
@@ -274,5 +286,9 @@ foreach (glob($sessionDir . '/*') ?: [] as $file) {
 }
 rmdir($sessionDir);
 unlink($configPath);
+if (is_file($serverLog)) {
+    unlink($serverLog);
+}
 
+$fixture['cleanup']();
 echo "M1 HTTP tests passed ({$checks} checks).\n";

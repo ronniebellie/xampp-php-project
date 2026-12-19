@@ -3,7 +3,12 @@ declare(strict_types=1);
 /** Private bounded disk ledger. No names, email addresses or IPs are stored. */
 function rb_auth_rate_allow(string $key, int $limit = 20, int $window = 300, ?string $directory = null, ?int $now = null): bool
 {
-    $directory ??= sys_get_temp_dir() . '/rb-auth-attempts';
+    if ($directory === null) {
+        $configured = getenv('RB_AUTH_RATE_DIR');
+        $directory = (is_string($configured) && $configured !== '' && !str_contains($configured, "\0"))
+            ? $configured
+            : sys_get_temp_dir() . '/rb-auth-attempts';
+    }
     $now ??= time();
     if ((!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) || is_link($directory)) return false;
     $hash = hash('sha256', $key);

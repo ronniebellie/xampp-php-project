@@ -35,9 +35,49 @@ function rb_mail_configured(): bool
         return $settings['log_dir'] !== '' && rb_env('RB_MAIL_ALLOW_LOG') === '1';
     }
     if ($settings['transport'] === 'smtp') {
-        return $settings['smtp_host'] !== '' && $settings['smtp_port'] > 0;
+        return rb_mail_smtp_transport_allowed($settings);
     }
     return false;
+}
+
+function rb_mail_smtp_transport_allowed(array $settings): bool
+{
+    $host = $settings['smtp_host'];
+    $secure = $settings['smtp_secure'];
+    if ($host === '' || $settings['smtp_port'] < 1 || $settings['smtp_port'] > 65535) {
+        return false;
+    }
+    if (preg_match('/[\s\/\\\\]/', $host) === 1) {
+        return false;
+    }
+    return $secure === 'tls' || $secure === 'ssl';
+}
+
+function rb_mail_tls_context(string $host)
+{
+    return stream_context_create([
+        'ssl' => [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false,
+            'peer_name' => $host,
+            'SNI_enabled' => true,
+            'disable_compression' => true,
+            'crypto_method' => STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
+        ],
+    ]);
+}
+
+function rb_mail_enable_verified_tls($fp, string $host): bool
+{
+    stream_context_set_option($fp, 'ssl', 'verify_peer', true);
+    stream_context_set_option($fp, 'ssl', 'verify_peer_name', true);
+    stream_context_set_option($fp, 'ssl', 'allow_self_signed', false);
+    stream_context_set_option($fp, 'ssl', 'peer_name', $host);
+    stream_context_set_option($fp, 'ssl', 'SNI_enabled', true);
+    stream_context_set_option($fp, 'ssl', 'disable_compression', true);
+    $method = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+    return stream_socket_enable_crypto($fp, true, $method);
 }
 
 function rb_mail_send(string $to, string $subject, string $body): bool
@@ -85,11 +125,15 @@ function rb_mail_write_log(string $directory, string $to, string $subject, strin
 
 function rb_mail_send_smtp(array $settings, string $to, string $subject, string $body): bool
 {
+    if (!rb_mail_smtp_transport_allowed($settings)) {
+        return false;
+    }
     $host = $settings['smtp_host'];
     $port = (int) $settings['smtp_port'];
     $secure = $settings['smtp_secure'];
-    $remote = ($secure === 'ssl' ? 'ssl://' : '') . $host . ':' . $port;
-    $fp = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT);
+    $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
+    $context = rb_mail_tls_context($host);
+    $fp = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $context);
     if (!is_resource($fp)) {
         return false;
     }
@@ -126,7 +170,7 @@ function rb_mail_send_smtp(array $settings, string $to, string $subject, string 
         }
         if ($secure === 'tls') {
             $write('STARTTLS');
-            if (!$expect($read(), '220') || !stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            if (!$expect($read(), '220') || !rb_mail_enable_verified_tls($fp, $host)) {
                 return false;
             }
             $write('EHLO ronbelisle.com');

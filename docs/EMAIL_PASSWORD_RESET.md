@@ -39,6 +39,14 @@ environment variables:
 ],
 ```
 
+Production password-reset delivery requires encrypted SMTP. `smtp_secure`
+must be `tls` (STARTTLS) or `ssl` (implicit TLS). Empty, `none`, and other
+values are rejected, as are transports other than `smtp`. The client verifies
+the server certificate and hostname. If STARTTLS or TLS negotiation fails,
+delivery fails and does not continue in plaintext. The project mailer is the
+existing `includes/mailer.php` boundary; no additional mail library is
+installed.
+
 Development origins are accepted only when they are configured explicitly and
 `auth.allow_dev_origins` or `RB_ALLOW_DEV_AUTH_ORIGIN=1` is set. Do not enable
 that flag in production.

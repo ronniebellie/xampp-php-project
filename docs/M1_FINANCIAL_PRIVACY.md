@@ -37,7 +37,23 @@ M1 does not satisfy the full financial privacy requirement.
 ## Production configuration needed before any later deployment
 
 Apply `sql/migrations/20261219_001_auth_session_version_up.sql` on an isolated
-copy first, then on production only after separate approval.
+copy first, then on production only after separate approval. The migration
+uses `information_schema` checks and prepared `ALTER TABLE` statements so it
+runs on MySQL 8 and MariaDB. `ADD COLUMN IF NOT EXISTS` is not used, because
+that syntax is rejected by MySQL 8.
+
+Production engine evidence available in this revision, without reading
+financial records:
+
+- `scripts/calcforadvisors-db-option-file.php` requires the configured
+  production database name `ronbelisle_premium`.
+- The CalcForAdvisors Phase 2 runbook requires table collation
+  `utf8mb4_0900_ai_ci`.
+- This development environment has no production config file and no SSH
+  access, so `SELECT VERSION()` was not run against production.
+- The previous `ADD COLUMN IF NOT EXISTS` form failed on MySQL
+  `8.0.46`. The rewritten up and down migrations applied and reapplied on
+  MySQL `8.0.46` and MariaDB `10.11.14`.
 
 Configure in `/etc/ronbelisle/config.php`:
 
@@ -46,7 +62,10 @@ Configure in `/etc/ronbelisle/config.php`:
 - `auth.consumer_base_url` = `https://ronbelisle.com`
 - `stripe.calcforadvisors_auth_secret` and
   `stripe.calcforadvisors_base_url` = `https://calcforadvisors.com`
-- `email.transport = smtp` plus from-address and SMTP settings
+- `email.transport = smtp` plus from-address and SMTP settings.
+  `email.smtp_secure` must be `tls` or `ssl`. Unencrypted or unsupported
+  transports are rejected. The SMTP client verifies the server certificate
+  and hostname and does not fall back to plaintext if STARTTLS or TLS fails.
 
 Do not set `auth.allow_dev_origins` in production.
 Do not deploy the application release before the session-version migration.
@@ -67,14 +86,23 @@ database and fictitious `@example.invalid` accounts:
 
 - PHP lint: no syntax errors
 - `dev/test-*.php`: all runnable tests passed
-- `php dev/test-m1-privacy.php`: 48 checks covering reset expiration, token
-  reuse, helper-level session invalidation, configured reset origins,
-  Host/forwarded-host rejection, missing-origin fail-closed behavior, admin
-  password-page source checks, and direct AI rejection
-- `php dev/test-m1-http.php`: 29 checks covering public reset forms with
-  spoofed Host and forwarded-host headers, stale advisor bridge-token
-  requests, bridge-token redemption after a password change, normal bridge
-  use, and calculator API rejection after session invalidation
+- `php dev/test-m1-guards.php`: 19 checks proving the destructive M1 tests
+  refuse non-CLI execution, missing opt-in, production database names, and
+  reuse of an existing database, and that those refusals happen before any
+  database is created or dropped
+- `php dev/test-m1-smtp.php`: 10 checks covering rejection of unencrypted or
+  unsupported mail settings, certificate and hostname verification, and
+  failure without plaintext fallback
+- `RB_M1_ALLOW_DESTRUCTIVE_TESTS=1 php dev/test-m1-privacy.php`: 55 checks
+  covering reset expiration, token reuse, helper-level session invalidation,
+  configured reset origins, Host/forwarded-host rejection, missing-origin
+  fail-closed behavior, admin password-page source checks, direct AI
+  rejection, disposable-database credentials, and migration reapply
+- `RB_M1_ALLOW_DESTRUCTIVE_TESTS=1 php dev/test-m1-http.php`: 27 checks
+  covering public reset forms with spoofed Host and forwarded-host headers,
+  stale advisor bridge-token requests, bridge-token redemption after a
+  password change, normal bridge use, calculator API rejection after session
+  invalidation, and leaving the shared rate-limit directory untouched
 - `dev/test-recent-signup-deletion.php`: skipped because
   `RB_SIGNUP_TEST_SOCKET` was not set
 - `node roth-conv/engine.test.js`: passed
@@ -83,9 +111,17 @@ database and fictitious `@example.invalid` accounts:
 
 The M1 tests never print reset tokens.
 
+The destructive M1 tests require CLI execution and
+`RB_M1_ALLOW_DESTRUCTIVE_TESTS=1`. They create a uniquely named disposable
+database and a restricted local user, then remove only those resources. They
+refuse `ronbelisle_premium` and `retirement_calculators`. Rate-limit files go
+in an isolated directory, not `/tmp/rb-auth-attempts`.
+
 ```bash
-php dev/test-m1-privacy.php
-php dev/test-m1-http.php
+php dev/test-m1-guards.php
+php dev/test-m1-smtp.php
+RB_M1_ALLOW_DESTRUCTIVE_TESTS=1 php dev/test-m1-privacy.php
+RB_M1_ALLOW_DESTRUCTIVE_TESTS=1 php dev/test-m1-http.php
 ```
 
 ## Manual checks
