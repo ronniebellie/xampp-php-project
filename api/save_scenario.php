@@ -14,8 +14,12 @@ register_shutdown_function(function () {
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_bootstrap.php';
 rb_session_start();
 require_once __DIR__ . '/../includes/scenario_request.php';
+require_once __DIR__ . '/../includes/roth_vault_routes.php';
 header('Cache-Control: no-store');
 $data = rb_scenario_read_request('save');
+if (rb_is_roth_calculator_type(isset($data['calculator_type']) ? (string) $data['calculator_type'] : null)) {
+    rb_roth_vault_gone('Roth scenarios are stored in the local encrypted vault.');
+}
 require_once __DIR__ . '/../includes/db_config.php';
 require_once __DIR__ . '/../includes/has_premium_access.php';
 

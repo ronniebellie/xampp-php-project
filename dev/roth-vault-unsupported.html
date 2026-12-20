@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Roth vault unsupported harness</title>
+</head>
+<body>
+  <p id="status">ready</p>
+  <script src="../js/vault/rb-vault.js"></script>
+  <script>
+    document.getElementById('status').textContent = RbVault.supported() ? 'supported' : 'unsupported';
+  </script>
+</body>
+</html>

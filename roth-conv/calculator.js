@@ -1500,34 +1500,7 @@ function explainResults() {
 
 
 function saveScenario() {
-    const scenarioName = prompt('Enter a name for this scenario:', 'My Roth Plan');
-    if (!scenarioName) return;
-    const formData = getRothFormData();
-    rbScenarioFetch(RC_API_BASE + 'api/save_scenario.php', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            calculator_type: 'roth-conversion',
-            scenario_name: scenarioName,
-            scenario_data: formData
-        })
-    })
-    .then(res => res.text().then(text => ({ ok: res.ok, status: res.status, text: text })))
-    .then(({ ok, status, text }) => {
-        let data;
-        try { data = JSON.parse(text); } catch (_) { throw new Error(text || 'Server error'); }
-        if (!ok) throw new Error(data.error || 'Save failed');
-        return data;
-    })
-    .then(data => {
-        if (data.success) {
-            document.getElementById('saveStatus').textContent = '✓ Saved!';
-            setTimeout(() => { document.getElementById('saveStatus').textContent = ''; }, 3000);
-        } else {
-            alert('Error: ' + (data.error || 'Unknown error'));
-        }
-    })
-    .catch(err => alert('Save scenario failed: ' + err.message));
+    alert('Roth scenarios are stored in the local encrypted vault.');
 }
 
 function scenarioDisplayName(scenario) {
@@ -1535,103 +1508,11 @@ function scenarioDisplayName(scenario) {
 }
 
 function loadScenario() {
-    fetch(RC_API_BASE + 'api/load_scenarios.php?calculator_type=roth-conversion')
-    .then(res => res.json())
-    .then(data => {
-        if (!data.success) {
-            alert('Error: ' + data.error);
-            return;
-        }
-        
-        if (data.scenarios.length === 0) {
-            alert('No saved scenarios yet. Save your first one!');
-            return;
-        }
-        
-        let message = 'Select a scenario to load (or type "d" + number to delete):\n\n';
-        data.scenarios.forEach((s, i) => {
-            message += `${i + 1}. ${scenarioDisplayName(s)} (saved ${new Date(s.updated_at).toLocaleDateString()})\n`;
-        });
-        message += '\nExamples: Enter "1" to load, "d1" to delete';
-        
-        const choice = prompt(message + '\n\nEnter number or d+number:');
-        if (!choice) return;
-        
-        if (choice.toLowerCase().startsWith('d')) {
-            const index = parseInt(choice.substring(1)) - 1;
-            if (index >= 0 && index < data.scenarios.length) {
-                const scenario = data.scenarios[index];
-                if (confirm(`Delete "${scenarioDisplayName(scenario)}"? This cannot be undone.`)) {
-                    rbScenarioFetch(RC_API_BASE + 'api/delete_scenario.php', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ scenario_id: scenario.id })
-                    })
-                    .then(res => res.json())
-                    .then(result => {
-                        if (result.success) {
-                            alert('Scenario deleted!');
-                        } else {
-                            alert('Error: ' + result.error);
-                        }
-                    });
-                }
-            }
-        } else {
-            const index = parseInt(choice) - 1;
-            if (index >= 0 && index < data.scenarios.length) {
-                const scenario = data.scenarios[index];
-                document.getElementById('rothForm').reset();
-                Object.keys(scenario.data).forEach(key => {
-                    const input = document.getElementById(key);
-                    if (!input) return;
-                    if (input.type === 'checkbox') {
-                        input.checked = scenario.data[key] === true || scenario.data[key] === 'true' || scenario.data[key] === 'on';
-                    } else {
-                        input.value = scenario.data[key];
-                    }
-                });
-                if(scenario.data.otherOrdinaryIncome==null && scenario.data.socialSecuritySelf==null){
-                    // Migrate the original gross-income fields into distinct working and ongoing income.
-                    const retired=Number(scenario.data.retirementAge||scenario.data.currentAge)<=Number(scenario.data.currentAge);
-                    const ongoing=Number(scenario.data.retirementIncome ?? scenario.data.currentIncome ?? 0);
-                    document.getElementById('otherOrdinaryIncome').value=retired?Number(scenario.data.currentIncome||ongoing):ongoing;
-                    document.getElementById('earnedIncome').value=retired?0:Math.max(0,Number(scenario.data.currentIncome||0)-ongoing);
-                }
-                for(const id of ['conversionStrategy','filingStatus','withdrawalMode'])document.getElementById(id).dispatchEvent(new Event('change'));
-                alert('Scenario loaded! Click Calculate to see results.');
-            }
-        }
-    });
+    alert('Roth scenarios are stored in the local encrypted vault.');
 }
 
 function compareScenarios() {
-    fetch(RC_API_BASE + 'api/load_scenarios.php?calculator_type=roth-conversion')
-    .then(res => res.json())
-    .then(data => {
-        if (!data.success) { alert('Error: ' + data.error); return; }
-        if (data.scenarios.length < 2) {
-            alert('You need at least 2 saved scenarios to compare. Save more first!');
-            return;
-        }
-        let message = 'Select TWO scenarios to compare:\n\n';
-        data.scenarios.forEach((s, i) => { message += `${i + 1}. ${scenarioDisplayName(s)}\n`; });
-        message += '\nEnter two numbers separated by comma (e.g., "1,2"):';
-        const choice = prompt(message);
-        if (!choice) return;
-        const parts = choice.split(',').map(s => parseInt(s.trim(), 10) - 1);
-        if (parts.length !== 2 || parts[0] < 0 || parts[0] >= data.scenarios.length ||
-            parts[1] < 0 || parts[1] >= data.scenarios.length || parts[0] === parts[1]) {
-            alert('Invalid selection. Enter two different numbers (e.g., "1,2").');
-            return;
-        }
-        const s1 = data.scenarios[parts[0]];
-        const s2 = data.scenarios[parts[1]];
-        const result1 = runRothAnalysis(s1.data);
-        const result2 = runRothAnalysis(s2.data);
-        showRothComparison(scenarioDisplayName(s1), scenarioDisplayName(s2), result1, result2, s1.data, s2.data);
-    })
-    .catch(() => alert('Failed to load scenarios.'));
+    alert('Roth scenarios are stored in the local encrypted vault.');
 }
 
 function showRothComparison(name1, name2, result1, result2, data1, data2) {
@@ -1646,7 +1527,7 @@ function showRothComparison(name1, name2, result1, result2, data1, data2) {
             <h2 style="margin-top: 0; color: #92400e;">⚖️ Scenario Comparison</h2>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
                 <div>
-                    <h3 style="color: #667eea;">${name1}</h3>
+                    <h3 style="color: #667eea;">${escapeHtml(name1)}</h3>
                     <div style="font-size: 0.9em; color: #666;">
                         Age: ${d1.currentAge || '-'} | Traditional: $${(parseFloat(d1.traditionalIRA) || 0).toLocaleString()} | Conversion: $${Math.round(result1.totalConverted).toLocaleString()} total
                     </div>
@@ -1654,7 +1535,7 @@ function showRothComparison(name1, name2, result1, result2, data1, data2) {
                     <div><strong>Tax savings vs no conversion:</strong> $${result1.taxSavings.toLocaleString(undefined, {maximumFractionDigits: 0})}</div><div><strong>Ending tax-adjusted wealth:</strong> $${Math.round(result1.withConversion.finalAfterTaxEstate).toLocaleString()}</div>
                 </div>
                 <div>
-                    <h3 style="color: #e53e3e;">${name2}</h3>
+                    <h3 style="color: #e53e3e;">${escapeHtml(name2)}</h3>
                     <div style="font-size: 0.9em; color: #666;">
                         Age: ${d2.currentAge || '-'} | Traditional: $${(parseFloat(d2.traditionalIRA) || 0).toLocaleString()} | Conversion: $${Math.round(result2.totalConverted).toLocaleString()} total
                     </div>
@@ -1663,7 +1544,7 @@ function showRothComparison(name1, name2, result1, result2, data1, data2) {
                 </div>
             </div>
             <table style="width: 100%; border-collapse: collapse;">
-                <tr style="background: #f0f0f0;"><th>Metric</th><th>${name1}</th><th>${name2}</th><th>Difference</th></tr>
+                <tr style="background: #f0f0f0;"><th>Metric</th><th>${escapeHtml(name1)}</th><th>${escapeHtml(name2)}</th><th>Difference</th></tr>
                 <tr><td>Lifetime tax (with conversion)</td><td>$${result1.withConversion.totalTaxesPaid.toLocaleString(0)}</td><td>$${result2.withConversion.totalTaxesPaid.toLocaleString(0)}</td><td>$${(result2.withConversion.totalTaxesPaid - result1.withConversion.totalTaxesPaid).toLocaleString(0)}</td></tr>
                 <tr><td>Tax savings</td><td>$${result1.taxSavings.toLocaleString(0)}</td><td>$${result2.taxSavings.toLocaleString(0)}</td><td>$${(result2.taxSavings - result1.taxSavings).toLocaleString(0)}</td></tr>
                 <tr><td>Lifetime IRMAA (no conversion)</td><td>$${result1.withoutConversion.totalIrmaaPaid.toLocaleString(0)}</td><td>$${result2.withoutConversion.totalIrmaaPaid.toLocaleString(0)}</td><td>-</td></tr>

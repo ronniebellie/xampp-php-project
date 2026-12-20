@@ -3,9 +3,15 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_bootstrap.php';
 rb_session_start();
 require_once __DIR__ . '/../includes/db_config.php';
 require_once __DIR__ . '/../includes/has_premium_access.php';
+require_once __DIR__ . '/../includes/roth_vault_routes.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
+
+$calculator_type = $_GET['calculator_type'] ?? '';
+if (rb_is_roth_calculator_type(is_string($calculator_type) ? $calculator_type : null)) {
+    rb_roth_vault_gone('Roth scenarios are stored in the local encrypted vault.');
+}
 
 $owner = get_scenario_owner();
 if (!$owner) {
@@ -13,7 +19,6 @@ if (!$owner) {
     exit;
 }
 
-$calculator_type = $_GET['calculator_type'] ?? '';
 if (!is_string($calculator_type) || !preg_match('/^[a-z0-9_-]{1,64}$/D', $calculator_type)) {
     echo json_encode(['success' => false, 'error' => 'Calculator type required']);
     exit;

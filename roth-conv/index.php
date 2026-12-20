@@ -59,8 +59,27 @@ $isPremium = has_premium_access();
         <span id="saveStatus" style="color: #22543d; font-weight: 600;"></span>
     </div>
     <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568; line-height: 1.5;">
-        <strong>Save</strong> / <strong>Load</strong> — Store and recall scenarios. <strong>Compare</strong> — See two scenarios side-by-side. <strong>PDF</strong> — Full report with chart. <strong>CSV</strong> — Spreadsheet data. <strong>Explain</strong> — AI explains your results in plain language.
+        <strong>Save</strong> / <strong>Load</strong> — Store and recall scenarios in a local encrypted vault on this browser. <strong>Compare</strong> — See two scenarios side-by-side. <strong>PDF</strong> — Full report with chart. <strong>CSV</strong> — Spreadsheet data. Personalized AI explanations are unavailable.
     </p>
+    <div id="rbVaultPanel" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #bbf7d0;">
+        <p id="rbVaultStatus" style="margin: 0 0 10px; color: #22543d;"></p>
+        <div data-vault-create hidden>
+            <button type="button" class="btn-secondary" data-action="create">Create vault</button>
+        </div>
+        <div data-vault-unlock hidden>
+            <button type="button" class="btn-secondary" data-action="unlock">Unlock vault</button>
+            <button type="button" class="btn-secondary" data-action="recover">Use recovery key</button>
+        </div>
+        <div data-vault-unlocked hidden>
+            <button type="button" class="btn-secondary" data-action="lock">Lock vault</button>
+            <button type="button" class="btn-secondary" data-action="export">Export encrypted backup</button>
+            <label style="margin-left: 8px;">Import backup <input type="file" accept="application/json" data-action="import"></label>
+        </div>
+        <div data-vault-locked>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #4a5568;">Unlocking is separate from your login password. A password reset does not unlock saved Roth scenarios.</p>
+        </div>
+        <p style="margin: 10px 0 0; font-size: 13px; color: #4a5568;">Roth PDF and CSV exports, prefilled calculator URLs, and older readable Roth records on the server remain outside this vault. This is not site-wide financial privacy.</p>
+    </div>
 </div>
 <?php endif; ?>
 
@@ -289,9 +308,22 @@ $isPremium = has_premium_access();
     <script src="../js/explain-results-modal.js"></script>
     <script>
     const isPremiumUser = <?php echo $isPremium ? 'true' : 'false'; ?>;
+    window.rbVaultAccountKey = <?php
+        if (!empty($_SESSION['user_id'])) {
+            echo json_encode('user:' . (int) $_SESSION['user_id']);
+        } elseif (!empty($_SESSION['calcforadvisors_subscriber_id'])) {
+            echo json_encode('cfa:' . (int) $_SESSION['calcforadvisors_subscriber_id']);
+        } else {
+            echo json_encode('');
+        }
+    ?>;
     </script>
     <script src="engine.js?v=<?php echo urlencode((string) @filemtime(__DIR__ . '/engine.js')); ?>"></script>
     <script src="calculator.js?v=<?php echo urlencode((string) @filemtime(__DIR__ . '/calculator.js')); ?>"></script>
+    <script src="../js/lib/hash-wasm-4.13.0/argon2.umd.min.js"></script>
+    <script src="../js/vault/rb-vault.js"></script>
+    <script src="../js/vault/rb-roth-vault.js"></script>
+    <script src="../js/vault/rb-vault-lock-signal.js"></script>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/includes/calculator-footer.php'; ?>
 </body>
 </html>

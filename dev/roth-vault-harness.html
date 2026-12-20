@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Roth vault harness</title>
+</head>
+<body>
+  <h1>Roth vault harness</h1>
+  <p id="status">ready</p>
+  <div id="rbVaultPanel">
+    <p id="rbVaultStatus"></p>
+    <div data-vault-create hidden><button type="button" data-action="create">Create vault</button></div>
+    <div data-vault-unlock hidden><button type="button" data-action="unlock">Unlock vault</button><button type="button" data-action="recover">Use recovery key</button></div>
+    <div data-vault-unlocked hidden><button type="button" data-action="lock">Lock vault</button><button type="button" data-action="export">Export encrypted backup</button><input type="file" data-action="import"></div>
+    <div data-vault-locked></div>
+  </div>
+  <div id="results" style="display:block;"><div id="resultsContent"><div id="rothVaultComparison" data-rb-vault-comparison="1">Alex Example comparison 412000</div></div></div>
+  <div id="rbVaultScenarioList" data-rb-vault-list="1">Alex Example Roth</div>
+  <form action="/auth/logout.php" method="post" onsubmit="event.preventDefault()"><button type="submit" id="logoutBtn">Sign out</button></form>
+  <pre id="log"></pre>
+  <script src="../js/lib/hash-wasm-4.13.0/argon2.umd.min.js"></script>
+  <script src="../js/vault/rb-vault.js"></script>
+  <script src="../js/vault/rb-roth-vault.js"></script>
+  <script src="../js/vault/rb-vault-lock-signal.js"></script>
+  <script>
+    const log = [];
+    function note(line) { log.push(line); document.getElementById('log').textContent = log.join('\n'); }
+    function assert(cond, label) {
+      if (!cond) throw new Error(label);
+      note('PASS ' + label);
+    }
+    const fixtureA = { traditionalIRA: '412000', rothIRA: '27500', conversionAmount: '18000', currentAge: '60' };
+    const fixtureB = { traditionalIRA: '390000', rothIRA: '30000', conversionAmount: '12000', currentAge: '61' };
+
+    async function run() {
+      const accountA = 'user:900001';
+      const accountB = 'user:900002';
+      const passphrase = 'fictional-vault-pass';
+      RbVault.setIdleMs(400);
+      assert(RbVault.supported(), 'browser crypto and hash-wasm are available');
+
+      const created = await RbVault.createVault(accountA, passphrase);
+      assert(created.recoveryKey && created.recoveryKey.replace(/-/g, '').length === 64, 'recovery key issued');
+      await RbVault.saveRecord('roth-conversion', 'Alex Example Roth', fixtureA);
+      await RbVault.saveRecord('roth-conversion', 'Alex Example Roth 2', fixtureB);
+      let listed = await RbVault.listRecords('roth-conversion');
+      assert(listed.length === 2, 'two fictitious Roth scenarios saved');
+
+      const stored = await RbVault.inspectStored(accountA);
+      const storedText = JSON.stringify(stored);
+      assert(!storedText.includes('Alex Example Roth'), 'stored vault hides scenario names');
+      assert(!storedText.includes('412000'), 'stored vault hides financial contents');
+      assert(!storedText.includes(passphrase), 'stored vault hides the passphrase');
+      assert(!storedText.includes(created.recoveryKey.replace(/-/g, '')), 'stored vault hides the recovery key');
+
+      const backup = await RbVault.exportBackup();
+      const backupText = JSON.stringify(backup);
+      assert(!backupText.includes('412000') && !backupText.includes('Alex Example Roth'), 'backup export is ciphertext');
+
+      RbVault.lock();
+      assert(!RbVault.state().unlocked, 'lock clears unlocked state');
+      let lockedListFailed = false;
+      try { await RbVault.listRecords('roth-conversion'); } catch (_) { lockedListFailed = true; }
+      assert(lockedListFailed, 'locked vault does not list scenarios');
+
+      await RbVault.unlock(accountA, passphrase);
+      listed = await RbVault.listRecords('roth-conversion');
+      assert(listed[0].data.traditionalIRA === '412000' || listed[1].data.traditionalIRA === '412000', 'reload unlock restores fictitious balances');
+
+      RbVault.lock();
+      await RbVault.unlockWithRecovery(accountA, created.recoveryKey);
+      assert(RbVault.state().unlocked, 'recovery key unlocks the vault');
+
+      RbVault.lock();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await RbVault.unlock(accountA, passphrase);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      assert(!RbVault.state().unlocked, 'idle timeout locks the vault');
+
+      await RbVault.unlock(accountA, passphrase);
+      const importResult = await RbVault.importBackup(backup, passphrase);
+      assert(importResult.skipped === 2 && importResult.replaced === 0, 'import skips duplicates and replaces nothing');
+      listed = await RbVault.listRecords('roth-conversion');
+      assert(listed.length === 2, 'duplicate import keeps the original two records');
+
+      RbVault.setAccount(accountB);
+      assert(!RbVault.state().unlocked, 'account switch locks the previous vault');
+      const createdB = await RbVault.createVault(accountB, 'other-fictional-pass');
+      await RbVault.saveRecord('roth-conversion', 'Other Account', { traditionalIRA: '1000' });
+      const listedB = await RbVault.listRecords('roth-conversion');
+      assert(listedB.length === 1 && listedB[0].name === 'Other Account', 'second account sees only its own vault');
+      RbVault.lock();
+      let crossFailed = false;
+      try { await RbVault.unlock(accountB, passphrase); } catch (_) { crossFailed = true; }
+      assert(crossFailed, 'first account passphrase does not unlock the second vault');
+
+      document.getElementById('logoutBtn').click();
+      assert(!RbVault.state().unlocked, 'logout signal locks the vault');
+      rbRothVaultClearViews();
+      assert(!document.getElementById('rbVaultScenarioList'), 'lock removes the decrypted scenario list');
+      assert(!document.getElementById('rothVaultComparison'), 'lock removes the decrypted comparison');
+
+      document.getElementById('status').textContent = 'passed';
+      window.__vaultHarness = { recoveryKeyB: createdB.recoveryKey, log };
+    }
+
+    run().catch((err) => {
+      document.getElementById('status').textContent = 'failed';
+      note('FAIL ' + err.message);
+      window.__vaultHarness = { error: err.message, log };
+    });
+  </script>
+</body>
+</html>
