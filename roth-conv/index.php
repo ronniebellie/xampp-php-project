@@ -73,10 +73,13 @@ $isPremium = has_premium_access();
         <div data-vault-unlocked hidden>
             <button type="button" class="btn-secondary" data-action="lock">Lock vault</button>
             <button type="button" class="btn-secondary" data-action="export">Export encrypted backup</button>
-            <label style="margin-left: 8px;">Import backup <input type="file" accept="application/json" data-action="import"></label>
+        </div>
+        <div data-vault-restore>
+            <label style="margin-right: 8px;">Restore backup with passphrase <input type="file" accept="application/json" data-action="import-passphrase"></label>
+            <label>Restore backup with recovery key <input type="file" accept="application/json" data-action="import-recovery"></label>
         </div>
         <div data-vault-locked>
-            <p style="margin: 8px 0 0; font-size: 13px; color: #4a5568;">Unlocking is separate from your login password. A password reset does not unlock saved Roth scenarios.</p>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #4a5568;">Unlocking is separate from your login password. A password reset does not unlock saved Roth scenarios. Restore is available before a vault exists and while the vault is locked.</p>
         </div>
         <p style="margin: 10px 0 0; font-size: 13px; color: #4a5568;">Roth PDF and CSV exports, prefilled calculator URLs, and older readable Roth records on the server remain outside this vault. This is not site-wide financial privacy.</p>
     </div>

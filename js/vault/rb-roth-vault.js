@@ -257,15 +257,44 @@
     }
   }
 
-  async function onImport(file) {
+  async function onImport(file, recovery) {
     try {
       ensureSupported();
       var text = await file.text();
       var backup = JSON.parse(text);
-      var passphrase = prompt('Enter the vault passphrase for this backup.');
-      if (!passphrase) return;
-      var result = await global.RbVault.importBackup(backup, passphrase, { recovery: false });
-      alert('Import finished. Added ' + result.added + ', skipped duplicates ' + result.skipped + ', renamed ' + result.renamed + '. Existing vault records were kept.');
+      var secret = recovery
+        ? prompt('Enter the recovery key for this backup.')
+        : prompt('Enter the vault passphrase for this backup.');
+      if (!secret) return;
+      var options = { recovery: !!recovery };
+      var exists = await global.RbVault.hasVault(accountKey());
+      if (exists && !global.RbVault.state().unlocked) {
+        try {
+          var resultLocked = await global.RbVault.importBackup(backup, secret, options);
+          alert(resultLocked.restoredVault
+            ? 'Backup restored. This browser now uses the backup vault credentials.'
+            : 'Import finished. Added ' + resultLocked.added + ', skipped duplicates ' + resultLocked.skipped + ', renamed ' + resultLocked.renamed + '. Existing vault records and credentials were kept.');
+          await refreshVaultPresence();
+          renderPanel();
+          return;
+        } catch (lockedErr) {
+          if (!lockedErr || lockedErr.code !== 'destination_locked') throw lockedErr;
+          var destination = prompt('This browser already has a vault. Enter its passphrase to merge the backup. Leave blank to use the existing vault recovery key.');
+          if (destination) {
+            options.destinationSecret = destination;
+          } else {
+            var destinationRecovery = prompt('Enter the existing vault recovery key to merge the backup. Existing records will be kept.');
+            if (!destinationRecovery) throw lockedErr;
+            options.destinationSecret = destinationRecovery;
+            options.destinationRecovery = true;
+          }
+        }
+      }
+      var result = await global.RbVault.importBackup(backup, secret, options);
+      var message = result.restoredVault
+        ? 'Backup restored. This browser now uses the backup vault credentials.'
+        : 'Import finished. Added ' + result.added + ', skipped duplicates ' + result.skipped + ', renamed ' + result.renamed + '. Existing vault records and credentials were kept.';
+      alert(message);
       await refreshVaultPresence();
       renderPanel();
     } catch (err) {
@@ -283,9 +312,14 @@
     panel.querySelector('[data-action=recover]').addEventListener('click', onRecover);
     panel.querySelector('[data-action=lock]').addEventListener('click', function () { global.RbVault.lock(); });
     panel.querySelector('[data-action=export]').addEventListener('click', onExport);
-    panel.querySelector('[data-action=import]').addEventListener('change', function (event) {
+    panel.querySelector('[data-action=import-passphrase]').addEventListener('change', function (event) {
       var file = event.target.files && event.target.files[0];
-      if (file) onImport(file);
+      if (file) onImport(file, false);
+      event.target.value = '';
+    });
+    panel.querySelector('[data-action=import-recovery]').addEventListener('change', function (event) {
+      var file = event.target.files && event.target.files[0];
+      if (file) onImport(file, true);
       event.target.value = '';
     });
     ['click', 'keydown', 'input'].forEach(function (name) {

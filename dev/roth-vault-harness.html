@@ -11,7 +11,8 @@
     <p id="rbVaultStatus"></p>
     <div data-vault-create hidden><button type="button" data-action="create">Create vault</button></div>
     <div data-vault-unlock hidden><button type="button" data-action="unlock">Unlock vault</button><button type="button" data-action="recover">Use recovery key</button></div>
-    <div data-vault-unlocked hidden><button type="button" data-action="lock">Lock vault</button><button type="button" data-action="export">Export encrypted backup</button><input type="file" data-action="import"></div>
+    <div data-vault-unlocked hidden><button type="button" data-action="lock">Lock vault</button><button type="button" data-action="export">Export encrypted backup</button></div>
+    <div data-vault-restore><input type="file" data-action="import-passphrase"><input type="file" data-action="import-recovery"></div>
     <div data-vault-locked></div>
   </div>
   <div id="results" style="display:block;"><div id="resultsContent"><div id="rothVaultComparison" data-rb-vault-comparison="1">Alex Example comparison 412000</div></div></div>

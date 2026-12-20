@@ -1423,9 +1423,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const pdfBtn = document.getElementById('downloadPdfBtn');
     const csvBtn = document.getElementById('downloadCsvBtn');
     const explainBtn = document.getElementById('explainResultsBtnInResults');
-    if (saveBtn) saveBtn.addEventListener('click', saveScenario);
-    if (loadBtn) loadBtn.addEventListener('click', loadScenario);
-    if (compareBtn) compareBtn.addEventListener('click', compareScenarios);
+    if (saveBtn) saveBtn.addEventListener('click', function () { window.saveScenario(); });
+    if (loadBtn) loadBtn.addEventListener('click', function () { window.loadScenario(); });
+    if (compareBtn) compareBtn.addEventListener('click', function () { window.compareScenarios(); });
     if (pdfBtn) pdfBtn.addEventListener('click', downloadPDF);
     if (csvBtn) csvBtn.addEventListener('click', downloadCSV);
     if (explainBtn) explainBtn.addEventListener('click', explainResults);

@@ -87,6 +87,103 @@
     }
   }
 
+  function vaultError(message, code) {
+    var err = new Error(message);
+    err.code = code;
+    return err;
+  }
+
+  async function withStore(mode, fn) {
+    var db = await openDb();
+    try {
+      return await new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, mode);
+        var store = tx.objectStore(STORE);
+        var failure = null;
+        function fail(err) {
+          if (!failure) failure = err || new Error('Vault storage failed');
+        }
+        tx.oncomplete = function () {
+          if (failure) reject(failure);
+          else resolve();
+        };
+        tx.onerror = function () { fail(tx.error || new Error('Vault storage failed')); };
+        tx.onabort = function () {
+          reject(failure || tx.error || new Error('Vault storage failed'));
+        };
+        try {
+          fn(store, fail);
+        } catch (err) {
+          fail(err);
+          try { tx.abort(); } catch (_) {}
+        }
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function withAccountLock(accountKey, fn) {
+    if (global.navigator && navigator.locks && typeof navigator.locks.request === 'function') {
+      return navigator.locks.request('rb-vault:' + accountKey, { mode: 'exclusive' }, function () {
+        return fn();
+      });
+    }
+    return fn();
+  }
+
+  function revisionOf(doc) {
+    return doc && typeof doc.revision === 'number' ? doc.revision : 0;
+  }
+
+  async function commitVault(doc, expectedRevision) {
+    await withStore('readwrite', function (store, fail) {
+      var req = store.get(doc.accountKey);
+      req.onsuccess = function () {
+        if (revisionOf(req.result) !== expectedRevision) {
+          fail(vaultError('Vault changed in another tab.', 'conflict'));
+          return;
+        }
+        doc.revision = expectedRevision + 1;
+        store.put(doc);
+      };
+      req.onerror = function () { fail(req.error || new Error('Vault storage failed')); };
+    });
+  }
+
+  async function insertVaultIfAbsent(doc) {
+    await withStore('readwrite', function (store, fail) {
+      var req = store.get(doc.accountKey);
+      req.onsuccess = function () {
+        if (req.result) {
+          fail(vaultError('A vault already exists for this account on this browser.', 'exists'));
+          return;
+        }
+        store.put(doc);
+      };
+      req.onerror = function () { fail(req.error || new Error('Vault storage failed')); };
+    });
+  }
+
+  async function mutateVault(accountKey, mutator) {
+    return withAccountLock(accountKey, async function () {
+      var attempt = 0;
+      while (attempt < 8) {
+        attempt++;
+        var current = await readVault(accountKey);
+        var expected = revisionOf(current);
+        var next = await mutator(current);
+        try {
+          await commitVault(next, expected);
+          return next;
+        } catch (err) {
+          if (!err || err.code !== 'conflict' || attempt === 8) throw err;
+        }
+      }
+      throw new Error('Vault changed in another tab.');
+    });
+  }
+
   async function importKey(raw) {
     return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
   }
@@ -234,7 +331,6 @@
     if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
     if (!accountKey) throw new Error('Sign in before creating a vault.');
     if (!passphrase || passphrase.length < 10) throw new Error('Use a vault passphrase of at least 10 characters.');
-    if (await readVault(accountKey)) throw new Error('A vault already exists for this account on this browser.');
     var vaultRaw = randomBytes(32);
     var recoveryRaw = randomBytes(32);
     var salt = randomBytes(16);
@@ -242,6 +338,7 @@
     var recoveryKey = await importKey(recoveryRaw);
     var doc = {
       format: FORMAT,
+      revision: 1,
       accountKey: accountKey,
       kdf: Object.assign({}, KDF, { salt: bytesToB64(salt) }),
       wrappedByPassphrase: await encryptBytes(passKey, vaultRaw, aad(accountKey, 'wrap-passphrase')),
@@ -249,7 +346,9 @@
       records: [],
       updatedAt: new Date().toISOString()
     };
-    await writeVault(doc);
+    await withAccountLock(accountKey, async function () {
+      await insertVaultIfAbsent(doc);
+    });
     state.accountKey = accountKey;
     state.vaultKey = await importKey(vaultRaw);
     state.records = [];
@@ -303,21 +402,23 @@
   async function changePassphrase(currentPassphrase, nextPassphrase) {
     await requireUnlocked();
     if (!nextPassphrase || nextPassphrase.length < 10) throw new Error('Use a vault passphrase of at least 10 characters.');
-    var doc = await readVault(state.accountKey);
-    var currentKey = await derivePassphraseKey(currentPassphrase, b64ToBytes(doc.kdf.salt));
-    var vaultRaw;
-    try {
-      vaultRaw = await decryptBytes(currentKey, doc.wrappedByPassphrase, aad(state.accountKey, 'wrap-passphrase'));
-    } catch (_) {
-      throw new Error('The current vault passphrase is incorrect.');
-    }
-    var salt = randomBytes(16);
-    var nextKey = await derivePassphraseKey(nextPassphrase, salt);
-    doc.kdf = Object.assign({}, KDF, { salt: bytesToB64(salt) });
-    doc.wrappedByPassphrase = await encryptBytes(nextKey, vaultRaw, aad(state.accountKey, 'wrap-passphrase'));
-    doc.updatedAt = new Date().toISOString();
-    vaultRaw.fill(0);
-    await writeVault(doc);
+    await mutateVault(state.accountKey, async function (doc) {
+      if (!doc) throw new Error('No vault exists for this account on this browser.');
+      var currentKey = await derivePassphraseKey(currentPassphrase, b64ToBytes(doc.kdf.salt));
+      var vaultRaw;
+      try {
+        vaultRaw = await decryptBytes(currentKey, doc.wrappedByPassphrase, aad(state.accountKey, 'wrap-passphrase'));
+      } catch (_) {
+        throw new Error('The current vault passphrase is incorrect.');
+      }
+      var salt = randomBytes(16);
+      var nextKey = await derivePassphraseKey(nextPassphrase, salt);
+      doc.kdf = Object.assign({}, KDF, { salt: bytesToB64(salt) });
+      doc.wrappedByPassphrase = await encryptBytes(nextKey, vaultRaw, aad(state.accountKey, 'wrap-passphrase'));
+      doc.updatedAt = new Date().toISOString();
+      vaultRaw.fill(0);
+      return doc;
+    });
     touch();
   }
 
@@ -334,7 +435,6 @@
     await requireUnlocked();
     var trimmed = String(name || '').trim();
     if (!trimmed || trimmed.length > 255) throw new Error('Scenario name must be 1–255 characters.');
-    var doc = await readVault(state.accountKey);
     var record = {
       id: bytesToB64(randomBytes(16)).replace(/[+/=]/g, ''),
       name: trimmed,
@@ -342,9 +442,12 @@
       data: data,
       updatedAt: new Date().toISOString()
     };
-    doc.records.push(await encryptRecord(state.vaultKey, state.accountKey, record));
-    doc.updatedAt = record.updatedAt;
-    await writeVault(doc);
+    var doc = await mutateVault(state.accountKey, async function (current) {
+      if (!current) throw new Error('No vault exists for this account on this browser.');
+      current.records.push(await encryptRecord(state.vaultKey, state.accountKey, record));
+      current.updatedAt = record.updatedAt;
+      return current;
+    });
     state.records = await loadDecrypted(doc, state.vaultKey);
     touch();
     notify();
@@ -353,10 +456,12 @@
 
   async function deleteRecord(id) {
     await requireUnlocked();
-    var doc = await readVault(state.accountKey);
-    doc.records = doc.records.filter(function (record) { return record.id !== id; });
-    doc.updatedAt = new Date().toISOString();
-    await writeVault(doc);
+    var doc = await mutateVault(state.accountKey, async function (current) {
+      if (!current) throw new Error('No vault exists for this account on this browser.');
+      current.records = current.records.filter(function (record) { return record.id !== id; });
+      current.updatedAt = new Date().toISOString();
+      return current;
+    });
     state.records = await loadDecrypted(doc, state.vaultKey);
     touch();
     notify();
@@ -377,72 +482,131 @@
     return JSON.stringify({ name: record.name, calculatorType: record.calculatorType, data: record.data });
   }
 
+  function validateBackup(backup) {
+    if (!backup || backup.format !== 'rb-vault-backup' || !backup.vault || typeof backup.vault !== 'object') {
+      throw vaultError('This file is not a vault backup.', 'malformed');
+    }
+    var vault = backup.vault;
+    if (vault.format !== FORMAT || !vault.accountKey || !vault.kdf || !vault.kdf.salt) {
+      throw vaultError('This backup is incomplete or uses an unsupported format.', 'malformed');
+    }
+    if (!vault.wrappedByPassphrase || !vault.wrappedByRecovery || !Array.isArray(vault.records)) {
+      throw vaultError('This backup is incomplete or uses an unsupported format.', 'malformed');
+    }
+    vault.records.forEach(function (record) {
+      if (!record || !record.id || !record.iv || !record.ciphertext) {
+        throw vaultError('This backup contains an unreadable record.', 'malformed');
+      }
+    });
+    return vault;
+  }
+
+  async function openIncomingVault(incoming, unlockSecret, recovery) {
+    var vaultRaw;
+    try {
+      if (recovery) {
+        var recoveryKey = await importKey(parseRecoveryKey(unlockSecret));
+        vaultRaw = await decryptBytes(recoveryKey, incoming.wrappedByRecovery, aad(incoming.accountKey, 'wrap-recovery'));
+      } else {
+        var passKey = await derivePassphraseKey(unlockSecret, b64ToBytes(incoming.kdf.salt));
+        vaultRaw = await decryptBytes(passKey, incoming.wrappedByPassphrase, aad(incoming.accountKey, 'wrap-passphrase'));
+      }
+    } catch (_) {
+      throw vaultError('The backup could not be unlocked.', 'backup_credentials');
+    }
+    var sourceKey = await importKey(vaultRaw);
+    var records = [];
+    try {
+      for (var i = 0; i < incoming.records.length; i++) {
+        records.push(await decryptRecord(sourceKey, incoming.accountKey, incoming.records[i]));
+      }
+    } catch (_) {
+      vaultRaw.fill(0);
+      throw vaultError('The backup could not be opened completely.', 'malformed');
+    }
+    return { vaultRaw: vaultRaw, records: records };
+  }
+
   async function importBackup(backup, unlockSecret, options) {
     options = options || {};
-    if (!backup || backup.format !== 'rb-vault-backup' || !backup.vault) throw new Error('This file is not a vault backup.');
-    var incoming = backup.vault;
-    if (incoming.accountKey !== state.accountKey) throw new Error('This backup belongs to a different account.');
+    if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
+    var incoming = validateBackup(backup);
+    if (incoming.accountKey !== state.accountKey) throw vaultError('This backup belongs to a different account.', 'account');
+
+    var opened = await openIncomingVault(incoming, unlockSecret, !!options.recovery);
     var existing = await readVault(state.accountKey);
+
     if (!existing) {
-      await writeVault(incoming);
-    }
-    if (!state.vaultKey) {
-      if (options.recovery) await unlockWithRecovery(state.accountKey, unlockSecret);
-      else await unlock(state.accountKey, unlockSecret);
-    }
-    var sourceKey = state.vaultKey;
-    if (existing) {
-      var passKey = null;
-      var vaultRaw;
+      var restored = JSON.parse(JSON.stringify(incoming));
+      restored.revision = 1;
       try {
-        if (options.recovery) {
-          var recoveryKey = await importKey(parseRecoveryKey(unlockSecret));
-          vaultRaw = await decryptBytes(recoveryKey, incoming.wrappedByRecovery, aad(incoming.accountKey, 'wrap-recovery'));
-        } else {
-          passKey = await derivePassphraseKey(unlockSecret, b64ToBytes(incoming.kdf.salt));
-          vaultRaw = await decryptBytes(passKey, incoming.wrappedByPassphrase, aad(incoming.accountKey, 'wrap-passphrase'));
-        }
-      } catch (_) {
-        throw new Error('The backup could not be unlocked.');
+        await withAccountLock(state.accountKey, async function () {
+          await insertVaultIfAbsent(restored);
+        });
+      } catch (err) {
+        opened.vaultRaw.fill(0);
+        throw err;
       }
-      sourceKey = await importKey(vaultRaw);
-      vaultRaw.fill(0);
+      await unlockWithRaw(state.accountKey, opened.vaultRaw);
+      return { added: opened.records.length, skipped: 0, renamed: 0, replaced: 0, restoredVault: true };
     }
-    var imported = [];
-    for (var i = 0; i < incoming.records.length; i++) {
-      imported.push(await decryptRecord(sourceKey, incoming.accountKey, incoming.records[i]));
+
+    opened.vaultRaw.fill(0);
+    if (!state.vaultKey) {
+      try {
+        if (options.destinationRecovery) await unlockWithRecovery(state.accountKey, options.destinationSecret || '');
+        else if (options.destinationSecret) await unlock(state.accountKey, options.destinationSecret);
+        else if (options.recovery) await unlockWithRecovery(state.accountKey, unlockSecret);
+        else await unlock(state.accountKey, unlockSecret);
+      } catch (_) {
+        throw vaultError('Unlock the existing vault with its own passphrase or recovery key before restoring this backup.', 'destination_locked');
+      }
     }
-    var current = await listRecords();
-    var seen = {};
-    current.forEach(function (record) { seen[fingerprint(record)] = true; });
+
     var added = 0;
     var skipped = 0;
     var renamed = 0;
-    var journal = [];
-    try {
-      for (var j = 0; j < imported.length; j++) {
-        var item = imported[j];
+    var doc = await mutateVault(state.accountKey, async function (current) {
+      added = 0;
+      skipped = 0;
+      renamed = 0;
+      if (!current) throw new Error('No vault exists for this account on this browser.');
+      var currentRecords = await loadDecrypted(current, state.vaultKey);
+      var seen = {};
+      currentRecords.forEach(function (record) { seen[fingerprint(record)] = true; });
+      for (var j = 0; j < opened.records.length; j++) {
+        var item = opened.records[j];
         if (seen[fingerprint(item)]) {
           skipped++;
           continue;
         }
         var name = item.name;
-        var nameTaken = current.some(function (record) { return record.name === name && record.calculatorType === item.calculatorType; });
+        var nameTaken = currentRecords.some(function (record) {
+          return record.name === name && record.calculatorType === item.calculatorType;
+        });
         if (nameTaken) {
           name = name + ' (imported)';
           renamed++;
         }
-        var id = await saveRecord(item.calculatorType, name, item.data);
-        journal.push(id);
+        var record = {
+          id: bytesToB64(randomBytes(16)).replace(/[+/=]/g, ''),
+          name: name,
+          calculatorType: item.calculatorType,
+          data: item.data,
+          updatedAt: new Date().toISOString()
+        };
+        current.records.push(await encryptRecord(state.vaultKey, state.accountKey, record));
+        currentRecords.push(record);
+        seen[fingerprint(record)] = true;
         added++;
-        current.push({ id: id, name: name, calculatorType: item.calculatorType, data: item.data });
-        seen[fingerprint({ name: name, calculatorType: item.calculatorType, data: item.data })] = true;
       }
-    } catch (err) {
-      err.importJournal = journal;
-      throw err;
-    }
-    return { added: added, skipped: skipped, renamed: renamed, replaced: 0 };
+      current.updatedAt = new Date().toISOString();
+      return current;
+    });
+    state.records = await loadDecrypted(doc, state.vaultKey);
+    touch();
+    notify();
+    return { added: added, skipped: skipped, renamed: renamed, replaced: 0, restoredVault: false };
   }
 
   async function inspectStored(accountKey) {
