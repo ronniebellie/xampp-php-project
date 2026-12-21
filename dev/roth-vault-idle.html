@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Roth vault idle checks</title>
+</head>
+<body>
+  <p id="status">ready</p>
+  <button type="button" id="trustedActivity">Trusted activity</button>
+  <div id="rbVaultPanel">
+    <p id="rbVaultStatus"></p>
+    <div data-vault-create hidden><button type="button" data-action="create">Create vault</button></div>
+    <div data-vault-unlock hidden><button type="button" data-action="unlock">Unlock vault</button><button type="button" data-action="recover">Use recovery key</button></div>
+    <div data-vault-unlocked hidden><button type="button" data-action="lock">Lock vault</button><button type="button" data-action="export">Export encrypted backup</button></div>
+    <div data-vault-restore><input type="file" data-action="import-passphrase"><input type="file" data-action="import-recovery"></div>
+    <div data-vault-locked></div>
+  </div>
+  <div id="results" style="display:block;"><div id="resultsContent"></div></div>
+  <pre id="log"></pre>
+  <script src="../js/lib/hash-wasm-4.13.0/argon2.umd.min.js"></script>
+  <script>window.rbVaultAccountKey = 'user:900101';</script>
+  <script src="../js/vault/rb-vault.js"></script>
+  <script src="../js/vault/rb-roth-vault.js"></script>
+  <script>
+    const log = [];
+    function note(line) { log.push(line); document.getElementById('log').textContent = log.join('\n'); }
+    function assert(cond, label) {
+      if (!cond) throw new Error(label);
+      note('PASS ' + label);
+    }
+    function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+    function showDecryptedViews() {
+      const list = document.createElement('div');
+      list.id = 'rbVaultScenarioList';
+      list.textContent = 'Alex Example Roth';
+      document.body.appendChild(list);
+      const comparison = document.createElement('div');
+      comparison.id = 'rothVaultComparison';
+      comparison.setAttribute('data-rb-vault-comparison', '1');
+      comparison.textContent = 'Alex Example comparison';
+      document.getElementById('resultsContent').appendChild(comparison);
+    }
+    function viewsCleared() {
+      return !document.getElementById('rbVaultScenarioList') && !document.getElementById('rothVaultComparison');
+    }
+
+    async function run() {
+      const account = 'user:900101';
+      const passphrase = 'fictional-vault-pass';
+      RbVault.setAccount(account);
+      await RbVault.createVault(account, passphrase);
+      await RbVault.saveRecord('roth-conversion', 'Alex Example Roth', { traditionalIRA: '412000' });
+
+      RbVault.setIdleMs(350);
+      showDecryptedViews();
+      await wait(500);
+      assert(!RbVault.state().unlocked, 'quiet idle locks the vault');
+      assert(viewsCleared(), 'idle lock clears the saved list and comparison');
+
+      await RbVault.unlock(account, passphrase);
+      RbVault.setIdleMs(400);
+      const pollUntil = Date.now() + 700;
+      let pollLocked = false;
+      while (Date.now() < pollUntil) {
+        RbVault.state();
+        try {
+          await RbVault.listRecords('roth-conversion');
+        } catch (_) {
+          pollLocked = true;
+          break;
+        }
+        await wait(80);
+      }
+      assert(pollLocked && !RbVault.state().unlocked, 'vault reads and state polling do not extend idle');
+
+      await RbVault.unlock(account, passphrase);
+      RbVault.setIdleMs(400);
+      const scriptUntil = Date.now() + 700;
+      while (Date.now() < scriptUntil) {
+        document.dispatchEvent(new Event('click', { bubbles: true }));
+        document.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('trustedActivity').click();
+        await wait(80);
+      }
+      assert(!RbVault.state().unlocked, 'script-generated events do not extend idle');
+
+      await RbVault.unlock(account, passphrase);
+      RbVault.setIdleMs(500);
+      await wait(250);
+      document.getElementById('trustedActivity').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await wait(100);
+      assert(RbVault.state().unlocked, 'untrusted button click does not lock early');
+      await wait(250);
+      assert(!RbVault.state().unlocked, 'untrusted button click does not extend idle');
+
+      await RbVault.unlock(account, passphrase);
+      RbVault.setIdleMs(300);
+      showDecryptedViews();
+      RbVault.pauseIdleTimerForTest();
+      await wait(450);
+      let listedAfterExpiry = false;
+      try {
+        await RbVault.listRecords('roth-conversion');
+        listedAfterExpiry = true;
+      } catch (_) {}
+      assert(!listedAfterExpiry, 'expired vault read does not return decrypted records');
+      assert(!RbVault.state().unlocked, 'expired vault read locks before returning records');
+      assert(viewsCleared(), 'expired vault read clears decrypted views');
+
+      await RbVault.unlock(account, passphrase);
+      RbVault.setIdleMs(300);
+      showDecryptedViews();
+      RbVault.pauseIdleTimerForTest();
+      await wait(450);
+      window.dispatchEvent(new Event('pageshow'));
+      assert(!RbVault.state().unlocked, 'return from suspension locks an overdue vault');
+      assert(viewsCleared(), 'return from suspension clears decrypted views');
+
+      document.getElementById('status').textContent = 'passed';
+      window.__vaultIdle = { log };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      run().catch((err) => {
+        document.getElementById('status').textContent = 'failed';
+        note('FAIL ' + err.message);
+        window.__vaultIdle = { error: err.message, log };
+      });
+    });
+  </script>
+</body>
+</html>

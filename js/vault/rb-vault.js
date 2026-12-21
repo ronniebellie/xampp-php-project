@@ -14,6 +14,7 @@
     vaultKey: null,
     idleMs: IDLE_MS,
     idleTimer: null,
+    lastActivityAt: 0,
     listeners: [],
     records: [],
     epoch: 0
@@ -231,7 +232,12 @@
     });
   }
 
+  function idleExpired() {
+    return !!(state.vaultKey && state.lastActivityAt && (Date.now() - state.lastActivityAt >= state.idleMs));
+  }
+
   function publicState() {
+    checkIdle();
     return {
       supported: supported(),
       accountKey: state.accountKey,
@@ -247,15 +253,41 @@
     }
   }
 
-  function touch() {
+  function scheduleIdle() {
     clearIdle();
     if (!state.vaultKey) return;
-    state.idleTimer = setTimeout(function () { lock('idle'); }, state.idleMs);
+    var remaining = state.idleMs - (Date.now() - state.lastActivityAt);
+    if (remaining <= 0) {
+      lock('idle');
+      return;
+    }
+    state.idleTimer = setTimeout(function () {
+      state.idleTimer = null;
+      if (idleExpired()) lock('idle');
+      else scheduleIdle();
+    }, remaining);
+  }
+
+  function touch() {
+    if (!state.vaultKey) return;
+    if (idleExpired()) {
+      lock('idle');
+      return;
+    }
+    state.lastActivityAt = Date.now();
+    scheduleIdle();
+  }
+
+  function checkIdle() {
+    if (!idleExpired()) return false;
+    lock('idle');
+    return true;
   }
 
   function wipeKey() {
     state.vaultKey = null;
     state.records = [];
+    state.lastActivityAt = 0;
     clearIdle();
   }
 
@@ -301,8 +333,8 @@
   }
 
   async function requireUnlocked() {
+    checkIdle();
     if (!state.vaultKey) throw new Error('Unlock the vault first.');
-    touch();
   }
 
   async function decryptRecord(vaultKey, accountKey, record) {
@@ -477,7 +509,6 @@
       return doc;
     });
     assertOperation(operation);
-    touch();
   }
 
   async function listRecords(calculatorType) {
@@ -518,7 +549,6 @@
     await checkpoint('before-records-apply');
     assertOperation(operation);
     state.records = records;
-    touch();
     notify();
     return record.id;
   }
@@ -539,7 +569,6 @@
     await checkpoint('before-records-apply');
     assertOperation(operation);
     state.records = records;
-    touch();
     notify();
   }
 
@@ -623,6 +652,7 @@
     }
     var existing = await readVault(accountKey);
     assertOperation(operation);
+    if (existing && state.vaultKey) checkIdle();
 
     if (!existing) {
       var restored = JSON.parse(JSON.stringify(incoming));
@@ -702,7 +732,6 @@
     await checkpoint('before-records-apply');
     assertOperation(operation);
     state.records = records;
-    touch();
     notify();
     return { added: added, skipped: skipped, renamed: renamed, replaced: 0, restoredVault: false };
   }
@@ -724,7 +753,28 @@
 
   function setIdleMs(ms) {
     state.idleMs = ms;
-    touch();
+    if (!state.vaultKey) return;
+    state.lastActivityAt = Date.now();
+    scheduleIdle();
+  }
+
+  function pauseIdleTimerForTest() {
+    clearIdle();
+  }
+
+  function onPageReturn() {
+    checkIdle();
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) onPageReturn();
+    });
+    document.addEventListener('resume', onPageReturn);
+  }
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('pageshow', onPageReturn);
+    global.addEventListener('focus', onPageReturn);
   }
 
   try {
@@ -752,6 +802,8 @@
     setAccount: setAccount,
     onChange: onChange,
     setIdleMs: setIdleMs,
+    pauseIdleTimerForTest: pauseIdleTimerForTest,
+    checkIdle: checkIdle,
     touch: touch,
     state: publicState,
     hasVault: async function (accountKey) { return !!(await readVault(accountKey)); }

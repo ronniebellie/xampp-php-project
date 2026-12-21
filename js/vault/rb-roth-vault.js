@@ -323,7 +323,10 @@
       event.target.value = '';
     });
     ['click', 'keydown', 'input'].forEach(function (name) {
-      document.addEventListener(name, function () { global.RbVault.touch(); }, true);
+      document.addEventListener(name, function (event) {
+        if (!event || event.isTrusted !== true) return;
+        global.RbVault.touch();
+      }, true);
     });
     refreshVaultPresence().then(renderPanel);
   }

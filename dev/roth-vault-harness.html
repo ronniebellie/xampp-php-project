@@ -37,7 +37,6 @@
       const accountA = 'user:900001';
       const accountB = 'user:900002';
       const passphrase = 'fictional-vault-pass';
-      RbVault.setIdleMs(400);
       assert(RbVault.supported(), 'browser crypto and hash-wasm are available');
 
       const created = await RbVault.createVault(accountA, passphrase);
@@ -75,8 +74,10 @@
       RbVault.lock();
       await new Promise((resolve) => setTimeout(resolve, 50));
       await RbVault.unlock(accountA, passphrase);
+      RbVault.setIdleMs(400);
       await new Promise((resolve) => setTimeout(resolve, 600));
       assert(!RbVault.state().unlocked, 'idle timeout locks the vault');
+      RbVault.setIdleMs(15 * 60 * 1000);
 
       await RbVault.unlock(accountA, passphrase);
       const importResult = await RbVault.importBackup(backup, passphrase);
