@@ -20,6 +20,7 @@ Development milestone. Production deployment, production migration, record delet
 - Ordinary Roth deletes return HTTP 410 and leave the server row in place.
 - Later migration, if separately approved, uses `api/migrate_roth_scenarios.php`. That route stays disabled unless `vault.roth_migration_enabled` or `RB_ROTH_MIGRATION_ENABLED=1` is set. It returns only the signed-in subscriber’s own Roth records.
 - Lock, idle timeout, logout, and account switch clear the in-memory key and remove decrypted scenario lists and comparisons. Values currently typed into the calculator remain visible.
+- A lock, logout, or account switch cancels any unlock, recovery, creation, restore, save, delete, or export that is still running. When that operation finishes, it cannot restore the previous key or decrypted records.
 - Backup restore is available when no vault exists and while a vault is locked.
 - Restore accepts either the backup passphrase or the backup recovery key.
 - If no vault exists, a successful restore installs the backup vault and its credentials.

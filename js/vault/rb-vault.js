@@ -15,7 +15,8 @@
     idleMs: IDLE_MS,
     idleTimer: null,
     listeners: [],
-    records: []
+    records: [],
+    epoch: 0
   };
 
   function bytesToB64(bytes) {
@@ -260,15 +261,41 @@
 
   function lock(reason) {
     var wasUnlocked = !!state.vaultKey;
+    state.epoch += 1;
     wipeKey();
     if (wasUnlocked || reason) notify();
     return reason || 'lock';
   }
 
+  function beginOperation(accountKey) {
+    if (accountKey && state.accountKey && state.accountKey !== accountKey) {
+      throw vaultError('The vault operation was cancelled.', 'cancelled');
+    }
+    return { epoch: state.epoch, accountKey: accountKey || state.accountKey };
+  }
+
+  function assertOperation(operation) {
+    if (!operation || state.epoch !== operation.epoch) {
+      throw vaultError('The vault operation was cancelled.', 'cancelled');
+    }
+    if (state.accountKey && state.accountKey !== operation.accountKey) {
+      throw vaultError('The vault operation was cancelled.', 'cancelled');
+    }
+  }
+
+  async function checkpoint(label) {
+    if (typeof global.__rbVaultTestGate === 'function') {
+      await global.__rbVaultTestGate(label);
+    }
+  }
+
+  var lockBroadcastNonce = '';
+
   function broadcastLock() {
     try {
+      lockBroadcastNonce = String(Date.now()) + ':' + String(Math.random());
       var channel = new BroadcastChannel(CHANNEL);
-      channel.postMessage({ type: 'lock', accountKey: state.accountKey });
+      channel.postMessage({ type: 'lock', accountKey: state.accountKey, nonce: lockBroadcastNonce });
       channel.close();
     } catch (_) {}
   }
@@ -331,99 +358,133 @@
     if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
     if (!accountKey) throw new Error('Sign in before creating a vault.');
     if (!passphrase || passphrase.length < 10) throw new Error('Use a vault passphrase of at least 10 characters.');
+    var operation = beginOperation(accountKey);
     var vaultRaw = randomBytes(32);
     var recoveryRaw = randomBytes(32);
     var salt = randomBytes(16);
-    var passKey = await derivePassphraseKey(passphrase, salt);
-    var recoveryKey = await importKey(recoveryRaw);
-    var doc = {
-      format: FORMAT,
-      revision: 1,
-      accountKey: accountKey,
-      kdf: Object.assign({}, KDF, { salt: bytesToB64(salt) }),
-      wrappedByPassphrase: await encryptBytes(passKey, vaultRaw, aad(accountKey, 'wrap-passphrase')),
-      wrappedByRecovery: await encryptBytes(recoveryKey, vaultRaw, aad(accountKey, 'wrap-recovery')),
-      records: [],
-      updatedAt: new Date().toISOString()
-    };
-    await withAccountLock(accountKey, async function () {
-      await insertVaultIfAbsent(doc);
-    });
-    state.accountKey = accountKey;
-    state.vaultKey = await importKey(vaultRaw);
-    state.records = [];
-    vaultRaw.fill(0);
-    touch();
-    notify();
-    return { recoveryKey: formatRecoveryKey(recoveryRaw) };
+    try {
+      var passKey = await derivePassphraseKey(passphrase, salt);
+      assertOperation(operation);
+      var recoveryKey = await importKey(recoveryRaw);
+      assertOperation(operation);
+      var doc = {
+        format: FORMAT,
+        revision: 1,
+        accountKey: accountKey,
+        kdf: Object.assign({}, KDF, { salt: bytesToB64(salt) }),
+        wrappedByPassphrase: await encryptBytes(passKey, vaultRaw, aad(accountKey, 'wrap-passphrase')),
+        wrappedByRecovery: await encryptBytes(recoveryKey, vaultRaw, aad(accountKey, 'wrap-recovery')),
+        records: [],
+        updatedAt: new Date().toISOString()
+      };
+      assertOperation(operation);
+      await withAccountLock(accountKey, async function () {
+        assertOperation(operation);
+        await insertVaultIfAbsent(doc);
+      });
+      var vaultKey = await importKey(vaultRaw);
+      await checkpoint('before-create-apply');
+      assertOperation(operation);
+      state.accountKey = accountKey;
+      state.vaultKey = vaultKey;
+      state.records = [];
+      touch();
+      notify();
+      return { recoveryKey: formatRecoveryKey(recoveryRaw) };
+    } finally {
+      vaultRaw.fill(0);
+    }
   }
 
-  async function unlockWithRaw(accountKey, vaultRaw) {
-    var doc = await readVault(accountKey);
-    if (!doc) throw new Error('No vault exists for this account on this browser.');
-    var vaultKey = await importKey(vaultRaw);
-    var records = await loadDecrypted(doc, vaultKey);
-    state.accountKey = accountKey;
-    state.vaultKey = vaultKey;
-    state.records = records;
-    vaultRaw.fill(0);
-    touch();
-    notify();
+  async function unlockWithRaw(accountKey, vaultRaw, operation) {
+    operation = operation || beginOperation(accountKey);
+    try {
+      var doc = await readVault(accountKey);
+      assertOperation(operation);
+      if (!doc) throw new Error('No vault exists for this account on this browser.');
+      var vaultKey = await importKey(vaultRaw);
+      assertOperation(operation);
+      var records = await loadDecrypted(doc, vaultKey);
+      await checkpoint('before-unlock-apply');
+      assertOperation(operation);
+      state.accountKey = accountKey;
+      state.vaultKey = vaultKey;
+      state.records = records;
+      touch();
+      notify();
+    } finally {
+      vaultRaw.fill(0);
+    }
   }
 
   async function unlock(accountKey, passphrase) {
     if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
+    var operation = beginOperation(accountKey);
     var doc = await readVault(accountKey);
+    assertOperation(operation);
     if (!doc) throw new Error('No vault exists for this account on this browser.');
     var passKey = await derivePassphraseKey(passphrase, b64ToBytes(doc.kdf.salt));
+    assertOperation(operation);
     var vaultRaw;
     try {
       vaultRaw = await decryptBytes(passKey, doc.wrappedByPassphrase, aad(accountKey, 'wrap-passphrase'));
     } catch (_) {
       throw new Error('The vault passphrase is incorrect.');
     }
-    await unlockWithRaw(accountKey, vaultRaw);
+    await unlockWithRaw(accountKey, vaultRaw, operation);
   }
 
   async function unlockWithRecovery(accountKey, recoveryText) {
     if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
+    var operation = beginOperation(accountKey);
     var doc = await readVault(accountKey);
+    assertOperation(operation);
     if (!doc) throw new Error('No vault exists for this account on this browser.');
     var recoveryKey = await importKey(parseRecoveryKey(recoveryText));
+    assertOperation(operation);
     var vaultRaw;
     try {
       vaultRaw = await decryptBytes(recoveryKey, doc.wrappedByRecovery, aad(accountKey, 'wrap-recovery'));
     } catch (_) {
       throw new Error('The recovery key is incorrect.');
     }
-    await unlockWithRaw(accountKey, vaultRaw);
+    await unlockWithRaw(accountKey, vaultRaw, operation);
   }
 
   async function changePassphrase(currentPassphrase, nextPassphrase) {
     await requireUnlocked();
+    var operation = beginOperation(state.accountKey);
+    var accountKey = state.accountKey;
     if (!nextPassphrase || nextPassphrase.length < 10) throw new Error('Use a vault passphrase of at least 10 characters.');
-    await mutateVault(state.accountKey, async function (doc) {
+    await mutateVault(accountKey, async function (doc) {
+      assertOperation(operation);
       if (!doc) throw new Error('No vault exists for this account on this browser.');
       var currentKey = await derivePassphraseKey(currentPassphrase, b64ToBytes(doc.kdf.salt));
+      assertOperation(operation);
       var vaultRaw;
       try {
-        vaultRaw = await decryptBytes(currentKey, doc.wrappedByPassphrase, aad(state.accountKey, 'wrap-passphrase'));
+        vaultRaw = await decryptBytes(currentKey, doc.wrappedByPassphrase, aad(accountKey, 'wrap-passphrase'));
       } catch (_) {
         throw new Error('The current vault passphrase is incorrect.');
       }
       var salt = randomBytes(16);
       var nextKey = await derivePassphraseKey(nextPassphrase, salt);
+      assertOperation(operation);
       doc.kdf = Object.assign({}, KDF, { salt: bytesToB64(salt) });
-      doc.wrappedByPassphrase = await encryptBytes(nextKey, vaultRaw, aad(state.accountKey, 'wrap-passphrase'));
+      doc.wrappedByPassphrase = await encryptBytes(nextKey, vaultRaw, aad(accountKey, 'wrap-passphrase'));
       doc.updatedAt = new Date().toISOString();
       vaultRaw.fill(0);
       return doc;
     });
+    assertOperation(operation);
     touch();
   }
 
   async function listRecords(calculatorType) {
     await requireUnlocked();
+    var operation = beginOperation(state.accountKey);
+    assertOperation(operation);
+    if (!state.vaultKey) throw new Error('Unlock the vault first.');
     return state.records.filter(function (record) {
       return !calculatorType || record.calculatorType === calculatorType;
     }).map(function (record) {
@@ -433,6 +494,9 @@
 
   async function saveRecord(calculatorType, name, data) {
     await requireUnlocked();
+    var operation = beginOperation(state.accountKey);
+    var accountKey = state.accountKey;
+    var vaultKey = state.vaultKey;
     var trimmed = String(name || '').trim();
     if (!trimmed || trimmed.length > 255) throw new Error('Scenario name must be 1–255 characters.');
     var record = {
@@ -442,13 +506,18 @@
       data: data,
       updatedAt: new Date().toISOString()
     };
-    var doc = await mutateVault(state.accountKey, async function (current) {
+    var doc = await mutateVault(accountKey, async function (current) {
+      assertOperation(operation);
       if (!current) throw new Error('No vault exists for this account on this browser.');
-      current.records.push(await encryptRecord(state.vaultKey, state.accountKey, record));
+      current.records.push(await encryptRecord(vaultKey, accountKey, record));
+      assertOperation(operation);
       current.updatedAt = record.updatedAt;
       return current;
     });
-    state.records = await loadDecrypted(doc, state.vaultKey);
+    var records = await loadDecrypted(doc, vaultKey);
+    await checkpoint('before-records-apply');
+    assertOperation(operation);
+    state.records = records;
     touch();
     notify();
     return record.id;
@@ -456,20 +525,30 @@
 
   async function deleteRecord(id) {
     await requireUnlocked();
-    var doc = await mutateVault(state.accountKey, async function (current) {
+    var operation = beginOperation(state.accountKey);
+    var accountKey = state.accountKey;
+    var vaultKey = state.vaultKey;
+    var doc = await mutateVault(accountKey, async function (current) {
+      assertOperation(operation);
       if (!current) throw new Error('No vault exists for this account on this browser.');
       current.records = current.records.filter(function (record) { return record.id !== id; });
       current.updatedAt = new Date().toISOString();
       return current;
     });
-    state.records = await loadDecrypted(doc, state.vaultKey);
+    var records = await loadDecrypted(doc, vaultKey);
+    await checkpoint('before-records-apply');
+    assertOperation(operation);
+    state.records = records;
     touch();
     notify();
   }
 
   async function exportBackup() {
     await requireUnlocked();
+    var operation = beginOperation(state.accountKey);
     var doc = await readVault(state.accountKey);
+    assertOperation(operation);
+    if (!state.vaultKey) throw new Error('Unlock the vault first.');
     return {
       format: 'rb-vault-backup',
       version: FORMAT,
@@ -532,49 +611,65 @@
     if (!supported()) throw new Error('This browser cannot open the encrypted vault.');
     var incoming = validateBackup(backup);
     if (incoming.accountKey !== state.accountKey) throw vaultError('This backup belongs to a different account.', 'account');
+    var operation = beginOperation(state.accountKey);
+    var accountKey = state.accountKey;
 
     var opened = await openIncomingVault(incoming, unlockSecret, !!options.recovery);
-    var existing = await readVault(state.accountKey);
+    try {
+      assertOperation(operation);
+    } catch (err) {
+      opened.vaultRaw.fill(0);
+      throw err;
+    }
+    var existing = await readVault(accountKey);
+    assertOperation(operation);
 
     if (!existing) {
       var restored = JSON.parse(JSON.stringify(incoming));
       restored.revision = 1;
       try {
-        await withAccountLock(state.accountKey, async function () {
+        await withAccountLock(accountKey, async function () {
+          assertOperation(operation);
           await insertVaultIfAbsent(restored);
         });
       } catch (err) {
         opened.vaultRaw.fill(0);
         throw err;
       }
-      await unlockWithRaw(state.accountKey, opened.vaultRaw);
+      await checkpoint('before-restore-apply');
+      await unlockWithRaw(accountKey, opened.vaultRaw, operation);
       return { added: opened.records.length, skipped: 0, renamed: 0, replaced: 0, restoredVault: true };
     }
 
     opened.vaultRaw.fill(0);
     if (!state.vaultKey) {
       try {
-        if (options.destinationRecovery) await unlockWithRecovery(state.accountKey, options.destinationSecret || '');
-        else if (options.destinationSecret) await unlock(state.accountKey, options.destinationSecret);
-        else if (options.recovery) await unlockWithRecovery(state.accountKey, unlockSecret);
-        else await unlock(state.accountKey, unlockSecret);
-      } catch (_) {
+        if (options.destinationRecovery) await unlockWithRecovery(accountKey, options.destinationSecret || '');
+        else if (options.destinationSecret) await unlock(accountKey, options.destinationSecret);
+        else if (options.recovery) await unlockWithRecovery(accountKey, unlockSecret);
+        else await unlock(accountKey, unlockSecret);
+      } catch (err) {
+        if (err && err.code === 'cancelled') throw err;
         throw vaultError('Unlock the existing vault with its own passphrase or recovery key before restoring this backup.', 'destination_locked');
       }
+      assertOperation(operation);
     }
 
+    var vaultKey = state.vaultKey;
     var added = 0;
     var skipped = 0;
     var renamed = 0;
-    var doc = await mutateVault(state.accountKey, async function (current) {
+    var doc = await mutateVault(accountKey, async function (current) {
+      assertOperation(operation);
       added = 0;
       skipped = 0;
       renamed = 0;
       if (!current) throw new Error('No vault exists for this account on this browser.');
-      var currentRecords = await loadDecrypted(current, state.vaultKey);
+      var currentRecords = await loadDecrypted(current, vaultKey);
       var seen = {};
       currentRecords.forEach(function (record) { seen[fingerprint(record)] = true; });
       for (var j = 0; j < opened.records.length; j++) {
+        assertOperation(operation);
         var item = opened.records[j];
         if (seen[fingerprint(item)]) {
           skipped++;
@@ -595,7 +690,7 @@
           data: item.data,
           updatedAt: new Date().toISOString()
         };
-        current.records.push(await encryptRecord(state.vaultKey, state.accountKey, record));
+        current.records.push(await encryptRecord(vaultKey, accountKey, record));
         currentRecords.push(record);
         seen[fingerprint(record)] = true;
         added++;
@@ -603,7 +698,10 @@
       current.updatedAt = new Date().toISOString();
       return current;
     });
-    state.records = await loadDecrypted(doc, state.vaultKey);
+    var records = await loadDecrypted(doc, vaultKey);
+    await checkpoint('before-records-apply');
+    assertOperation(operation);
+    state.records = records;
     touch();
     notify();
     return { added: added, skipped: skipped, renamed: renamed, replaced: 0, restoredVault: false };
@@ -614,8 +712,9 @@
   }
 
   function setAccount(accountKey) {
-    if (state.accountKey && state.accountKey !== accountKey) lock('account-switch');
-    state.accountKey = accountKey || '';
+    accountKey = accountKey || '';
+    if (state.accountKey !== accountKey) lock('account-switch');
+    state.accountKey = accountKey;
     notify();
   }
 
@@ -631,7 +730,7 @@
   try {
     var channel = new BroadcastChannel(CHANNEL);
     channel.onmessage = function (event) {
-      if (event && event.data && event.data.type === 'lock') lock('broadcast');
+      if (event && event.data && event.data.type === 'lock' && event.data.nonce !== lockBroadcastNonce) lock('broadcast');
     };
   } catch (_) {}
 

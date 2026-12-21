@@ -259,6 +259,168 @@ const server = http.createServer((req, res) => {
     throw new Error('Concurrent vault creation did not keep a single vault: ' + createResults.join(', '));
   }
 
+  const cancelContext = await browser.newContext();
+  const cancelPage = await cancelContext.newPage();
+  await cancelPage.goto('http://127.0.0.1:' + port + '/dev/roth-vault-concurrency.html');
+  const cancelNotes = await cancelPage.evaluate(async () => {
+    const notes = [];
+    function check(cond, label) {
+      if (!cond) throw new Error(label);
+      notes.push(label);
+    }
+    async function pauseAt(label, start) {
+      let release;
+      let reached;
+      const paused = new Promise((resolve) => { reached = resolve; });
+      const held = new Promise((resolve) => { release = resolve; });
+      window.__rbVaultTestGate = async (name) => {
+        if (name === label) {
+          reached();
+          await held;
+        }
+      };
+      const pending = start().then(
+        (value) => ({ ok: true, value }),
+        (err) => ({ ok: false, code: err && err.code, message: err && err.message })
+      );
+      await paused;
+      return {
+        finish: async () => {
+          window.__rbVaultTestGate = null;
+          release();
+          return pending;
+        }
+      };
+    }
+    function snapshot() {
+      const current = RbVault.state();
+      return { accountKey: current.accountKey, unlocked: current.unlocked, recordCount: current.recordCount };
+    }
+
+    RbVault.setAccount('user:900050');
+    const created = await RbVault.createVault('user:900050', 'fictional-vault-pass');
+    await RbVault.saveRecord('roth-conversion', 'Alex Example Roth', { traditionalIRA: '412000' });
+    const backup = await RbVault.exportBackup();
+    RbVault.lock();
+
+    let paused = await pauseAt('before-unlock-apply', () => RbVault.unlock('user:900050', 'fictional-vault-pass'));
+    RbVault.lock();
+    let finished = await paused.finish();
+    let now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused unlock is cancelled by lock');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900050', 'lock during unlock leaves the vault locked');
+
+    paused = await pauseAt('before-unlock-apply', () => RbVault.unlock('user:900050', 'fictional-vault-pass'));
+    RbVault.setAccount('user:900051');
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused unlock is cancelled by account switch');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900051', 'account switch during unlock keeps the new account locked');
+
+    RbVault.setAccount('user:900050');
+    paused = await pauseAt('before-unlock-apply', () => RbVault.unlockWithRecovery('user:900050', created.recoveryKey));
+    const channel = new BroadcastChannel('rb-vault-lock');
+    channel.postMessage({ type: 'lock' });
+    channel.close();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused recovery is cancelled by logout lock');
+    check(!now.unlocked && now.recordCount === 0, 'logout lock during recovery leaves the vault locked');
+
+    paused = await pauseAt('before-unlock-apply', () => RbVault.unlockWithRecovery('user:900050', created.recoveryKey));
+    RbVault.setAccount('user:900051');
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused recovery is cancelled by account switch');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900051', 'account switch during recovery keeps the new account locked');
+
+    RbVault.setAccount('user:900052');
+    paused = await pauseAt('before-create-apply', () => RbVault.createVault('user:900052', 'fictional-vault-pass'));
+    RbVault.lock();
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused creation is cancelled by lock');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900052', 'lock during creation leaves the vault locked');
+
+    RbVault.setAccount('user:900053');
+    paused = await pauseAt('before-create-apply', () => RbVault.createVault('user:900053', 'fictional-vault-pass'));
+    RbVault.setAccount('user:900051');
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused creation is cancelled by account switch');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900051', 'account switch during creation keeps the new account locked');
+
+    RbVault.setAccount('user:900050');
+    paused = await pauseAt('before-unlock-apply', () => RbVault.importBackup(backup, 'fictional-vault-pass'));
+    RbVault.lock();
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused restore is cancelled by lock');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900050', 'lock during restore leaves the vault locked');
+
+    paused = await pauseAt('before-unlock-apply', () => RbVault.importBackup(backup, 'fictional-vault-pass'));
+    RbVault.setAccount('user:900051');
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused restore is cancelled by account switch');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900051', 'account switch during restore keeps the new account locked');
+
+    RbVault.setAccount('user:900050');
+    await RbVault.unlock('user:900050', 'fictional-vault-pass');
+    paused = await pauseAt('before-records-apply', () => RbVault.saveRecord('roth-conversion', 'Blair Example Roth', { traditionalIRA: '390000' }));
+    RbVault.lock();
+    finished = await paused.finish();
+    now = snapshot();
+    check(!finished.ok && finished.code === 'cancelled', 'paused save is cancelled by lock');
+    check(!now.unlocked && now.recordCount === 0, 'lock during save does not restore decrypted records');
+
+    const listed = await RbVault.listRecords('roth-conversion').then(() => true, () => false);
+    check(!listed, 'cancelled operations leave saved records hidden');
+    return { notes, backup };
+  });
+  if (!cancelNotes || !Array.isArray(cancelNotes.notes) || cancelNotes.notes.length < 16) {
+    throw new Error('Cancellation tests failed: ' + JSON.stringify(cancelNotes));
+  }
+
+  const emptyRestoreContext = await browser.newContext();
+  const emptyRestorePage = await emptyRestoreContext.newPage();
+  await emptyRestorePage.goto('http://127.0.0.1:' + port + '/dev/roth-vault-concurrency.html');
+  const emptyRestoreNotes = await emptyRestorePage.evaluate(async (backup) => {
+    const notes = [];
+    function check(cond, label) {
+      if (!cond) throw new Error(label);
+      notes.push(label);
+    }
+    let release;
+    let reached;
+    const paused = new Promise((resolve) => { reached = resolve; });
+    const held = new Promise((resolve) => { release = resolve; });
+    window.__rbVaultTestGate = async (name) => {
+      if (name === 'before-restore-apply') {
+        reached();
+        await held;
+      }
+    };
+    RbVault.setAccount('user:900050');
+    const pending = RbVault.importBackup(backup, 'fictional-vault-pass').then(
+      () => ({ ok: true }),
+      (err) => ({ ok: false, code: err && err.code })
+    );
+    await paused;
+    RbVault.setAccount('user:900051');
+    window.__rbVaultTestGate = null;
+    release();
+    const finished = await pending;
+    const now = RbVault.state();
+    check(!finished.ok && finished.code === 'cancelled', 'paused empty-browser restore is cancelled by account switch');
+    check(!now.unlocked && now.recordCount === 0 && now.accountKey === 'user:900051', 'account switch during empty-browser restore keeps the new account locked');
+    return notes;
+  }, cancelNotes.backup);
+  if (!Array.isArray(emptyRestoreNotes) || emptyRestoreNotes.length < 2) {
+    throw new Error('Empty-browser restore cancellation failed: ' + JSON.stringify(emptyRestoreNotes));
+  }
+
   const unsupported = await browser.newPage();
   await unsupported.goto('http://127.0.0.1:' + port + '/dev/roth-vault-unsupported.html');
   const unsupportedStatus = await unsupported.textContent('#status');
@@ -266,7 +428,7 @@ const server = http.createServer((req, res) => {
 
   await browser.close();
   server.close();
-  process.stdout.write(log + '\nPASS Chrome vault harness\nPASS failed restore leaves storage empty\nPASS unreadable backup leaves storage empty\nPASS recovery restore on empty browser\nPASS locked restore keeps destination credentials\nPASS concurrent saves preserve both records\nPASS concurrent deletes preserve the remaining record\nPASS concurrent imports preserve both records\nPASS concurrent vault creation keeps one vault\nPASS missing library support\n');
+  process.stdout.write(log + '\nPASS Chrome vault harness\nPASS failed restore leaves storage empty\nPASS unreadable backup leaves storage empty\nPASS recovery restore on empty browser\nPASS locked restore keeps destination credentials\nPASS concurrent saves preserve both records\nPASS concurrent deletes preserve the remaining record\nPASS concurrent imports preserve both records\nPASS concurrent vault creation keeps one vault\n' + cancelNotes.notes.concat(emptyRestoreNotes).map((line) => 'PASS ' + line).join('\n') + '\nPASS missing library support\n');
 })().catch((err) => {
   console.error(err);
   server.close();
