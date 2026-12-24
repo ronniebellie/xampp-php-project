@@ -6,7 +6,7 @@ This repository deploys three related production PHP applications. Preserve thei
 
 - `https://ronbelisle.com/`: root PHP application and calculators. Shared backend code is in `includes/`; JSON and export endpoints are in `api/`; authentication is in `auth/`.
 - `https://journey.ronbelisle.com/`: guided retirement-planning frontend in `journey.ronbelisle.com/`. It uses root account, entitlement, feedback, and Journey plan APIs.
-- `https://calcforadvisors.com/`: advisor product in `calcforadvisors/`, served from a separate document root synchronized from that directory.
+- `https://calcforadvisors.ronbelisle.com/`: advisor product in `calcforadvisors/`, served from a separate document root synchronized from that directory.
 
 `users` is the consumer account source of truth. `calcforadvisors_subscribers` is the advisor account source of truth. Scenario ownership must always be constrained by the authenticated user/subscriber id. See `sql/migrations/` for the current schema history; never infer production schema changes from old top-level SQL files.
 

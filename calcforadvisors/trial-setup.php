@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$trialExpired) {
     }
 }
 
-$baseUrl = defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.com';
+$baseUrl = defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.ronbelisle.com';
 $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
 ?>
 <!DOCTYPE html>
@@ -134,7 +134,7 @@ $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Set Up Your Branded Page - calcforadvisors.com</title>
+    <title>Set Up Your Branded Page - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; min-height: 100vh; padding: 20px; }
@@ -178,7 +178,7 @@ $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
                     <input type="url" id="banner_url" name="banner_url" value="<?php echo htmlspecialchars($bannerUrl ?? ''); ?>" placeholder="https://yoursite.com/banner.jpg">
                     <label for="custom_slug">Custom URL slug (optional)</label>
                     <input type="text" id="custom_slug" name="custom_slug" value="<?php echo htmlspecialchars($trialSlug ?? ''); ?>" placeholder="e.g. smith-retirement" pattern="[a-zA-Z0-9-]+" maxlength="32" style="text-transform: lowercase;">
-                    <p style="font-size: 13px; color: #64748b; margin-top: -8px; margin-bottom: 16px;">Letters, numbers, hyphens only. Your link: calcforadvisors.com/trial.php?s=<em>your-slug</em></p>
+                    <p style="font-size: 13px; color: #64748b; margin-top: -8px; margin-bottom: 16px;">Letters, numbers, hyphens only. Your link: calcforadvisors.ronbelisle.com/trial.php?s=<em>your-slug</em></p>
                     <button type="submit" class="btn">Save & get branded link</button>
                 </form>
                 <?php if ($trialUrl): ?>

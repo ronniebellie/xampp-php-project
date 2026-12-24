@@ -23,7 +23,7 @@ try {
     $price = defined($key) ? constant($key) : '';
     if (!$price || $price === 'price_xxx') throw new RuntimeException('Price unavailable');
     \Stripe\Stripe::setApiKey(STRIPE_SECRET_KEY);
-    $base = rtrim(defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.com', '/');
+    $base = rtrim(defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.ronbelisle.com', '/');
     $url = cfa_start_checkout(new CfaSqlSubscriptionStore($conn), (int) $_SESSION['calcforadvisors_subscriber_id'], $plan, $price, $base, [
         'subscription' => static fn($id) => \Stripe\Subscription::retrieve($id)->toArray(),
         'customer' => static fn($params,$key) => \Stripe\Customer::create($params,['idempotency_key'=>$key])->toArray(),

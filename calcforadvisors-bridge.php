@@ -15,7 +15,7 @@ $token = $_GET['token'] ?? '';
 $redirect = $_GET['redirect'] ?? '/rmd-impact/';
 
 if (!is_string($token) || $token === '') {
-    header('Location: https://calcforadvisors.com/login.php?msg=bridge_missing');
+    header('Location: https://calcforadvisors.ronbelisle.com/login.php?msg=bridge_missing');
     exit;
 }
 
@@ -32,14 +32,14 @@ if (!$secret || $secret === 'replace-with-random-secret-32chars') {
 
 $parsed = rb_bridge_token_parse($token, (string) $secret);
 if ($parsed === null) {
-    header('Location: https://calcforadvisors.com/account.php?msg=bridge_invalid');
+    header('Location: https://calcforadvisors.ronbelisle.com/account.php?msg=bridge_invalid');
     exit;
 }
 
 $subId = $parsed['id'];
 $expiry = $parsed['expiry'];
 if ($expiry < time()) {
-    header('Location: https://calcforadvisors.com/account.php?msg=bridge_expired');
+    header('Location: https://calcforadvisors.ronbelisle.com/account.php?msg=bridge_expired');
     exit;
 }
 
@@ -49,7 +49,7 @@ $stmt->execute();
 $stmt->bind_result($id, $plan, $status, $sessionVersion);
 if (!$stmt->fetch() || $status !== 'active' || (int) $sessionVersion !== $parsed['session_version']) {
     $stmt->close();
-    header('Location: https://calcforadvisors.com/account.php?msg=bridge_invalid');
+    header('Location: https://calcforadvisors.ronbelisle.com/account.php?msg=bridge_invalid');
     exit;
 }
 $stmt->close();

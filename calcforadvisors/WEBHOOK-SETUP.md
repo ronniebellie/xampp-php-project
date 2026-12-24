@@ -1,6 +1,6 @@
 # CalcForAdvisors subscription events
 
-Use the existing enabled Stripe endpoint at `https://calcforadvisors.com/stripe-webhook.php` for production. Keep test events on a separate sandbox host and database. Apply the advisor migrations in `sql/migrations` before enabling events.
+Update the URL of the existing enabled Stripe endpoint (preserving its signing secret and enabled events) to `https://calcforadvisors.ronbelisle.com/stripe-webhook.php` for production. Keep test events on a separate sandbox host and database. Apply the advisor migrations in `sql/migrations` before enabling events.
 
 Enable checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, customer.subscription.paused, customer.subscription.resumed, invoice.paid and invoice.payment_failed. The handler verifies the signature and retrieves the current subscription before updating access.
 

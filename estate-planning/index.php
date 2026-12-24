@@ -89,7 +89,7 @@ $rb_includes = dirname(__DIR__) . '/includes';
             <div class="info-box">
                 <p style="margin: 0 0 10px 0;">
                     If you&apos;d like a version of this estate planning suite with your logo, colors, and custom disclosures,
-                    visit <a href="https://calcforadvisors.com" target="_blank" rel="noopener">calcforadvisors.com</a>
+                    visit <a href="https://calcforadvisors.ronbelisle.com" target="_blank" rel="noopener">Calc for Advisors</a>
                     or reach out directly from that page.
                 </p>
                 <p style="margin: 0; font-size: 0.9em; color: #4b5563;">

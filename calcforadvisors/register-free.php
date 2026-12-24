@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Try Free for 30 Days - calcforadvisors.com</title>
+    <title>Try Free for 30 Days - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -152,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-container">
-        <a href="index.html" class="home-link">← Back to calcforadvisors.com</a>
+        <a href="index.html" class="home-link">← Back to Calc for Advisors</a>
         <div class="logo">
             <h1>Try Free for 30 Days</h1>
             <p>Your logo and firm name on a shareable page with <?php echo count(rb_advisor_calculators()); ?> retirement calculators. Core tools without <a href="https://ronbelisle.com/premium.html" target="_blank" rel="noopener">Premium</a> features. No credit card required.</p>

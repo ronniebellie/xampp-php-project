@@ -54,7 +54,7 @@ try {
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thank You - calcforadvisors.com</title>
+    <title>Thank You - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -108,7 +108,7 @@ try {
             </p>
             <?php endif; ?>
             <p><a href="account.php" class="cta">Go to your account</a></p>
-            <p style="margin-top: 16px; font-size: 14px;"><a href="index.html" style="color: #2c5282;">Return to calcforadvisors.com</a></p>
+            <p style="margin-top: 16px; font-size: 14px;"><a href="index.html" style="color: #2c5282;">Return to Calc for Advisors</a></p>
         <?php endif; ?>
     </div>
 </body>

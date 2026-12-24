@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log In - calcforadvisors.com</title>
+    <title>Log In - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -120,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-container">
-        <a href="index.html" class="home-link">← Back to calcforadvisors.com</a>
+        <a href="index.html" class="home-link">← Back to Calc for Advisors</a>
         <div class="logo">
             <h1>Subscriber Login</h1>
             <p>Log in to access your account</p>

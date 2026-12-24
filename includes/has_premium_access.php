@@ -41,12 +41,12 @@ if (!defined('HAS_PREMIUM_ACCESS_LOADED')) {
 
     /**
      * Returns the URL for Premium upsell.
-     * For calcforadvisors free users → calcforadvisors.com pricing.
+     * For calcforadvisors free users → calcforadvisors.ronbelisle.com pricing.
      * Otherwise → premium features & pricing page.
      */
     function get_premium_upsell_url($isLoggedIn) {
         if (!empty($_SESSION['calcforadvisors_plan']) && $_SESSION['calcforadvisors_plan'] === 'free') {
-            return 'https://calcforadvisors.com/index.html#pricing';
+            return 'https://calcforadvisors.ronbelisle.com/index.html#pricing';
         }
         return '/premium.html';
     }

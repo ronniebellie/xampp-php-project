@@ -62,7 +62,7 @@ if ($email === null) {
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Set Password - calcforadvisors.com</title>
+    <title>Set Password - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -111,7 +111,7 @@ if ($email === null) {
 </head>
 <body>
     <div class="auth-container">
-        <a href="index.html" class="home-link">← Back to calcforadvisors.com</a>
+        <a href="index.html" class="home-link">← Back to Calc for Advisors</a>
         <div class="logo">
             <h1>Create Your Password</h1>
         </div>

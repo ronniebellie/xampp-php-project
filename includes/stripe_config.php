@@ -58,5 +58,5 @@ rb_define(
 );
 rb_define('CALCFORADVISORS_AUTH_SECRET', $stripe['calcforadvisors_auth_secret'] ?? rb_env('RB_CALCFORADVISORS_AUTH_SECRET'));
 
-rb_define('CALCFORADVISORS_BASE_URL', $stripe['calcforadvisors_base_url'] ?? rb_env('RB_CALCFORADVISORS_BASE_URL', 'https://calcforadvisors.com'));
+rb_define('CALCFORADVISORS_BASE_URL', $stripe['calcforadvisors_base_url'] ?? rb_env('RB_CALCFORADVISORS_BASE_URL', 'https://calcforadvisors.ronbelisle.com'));
 ?>

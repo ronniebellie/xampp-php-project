@@ -135,7 +135,7 @@ if ! curl -fsSL --max-time 15 "https://ronbelisle.com/calculators.php?deploy=$re
   exit 1
 fi
 
-if ! curl -fsSL --max-time 15 "https://calcforadvisors.com/?deploy=$release_id" -o "$calc_body" \
+if ! curl -fsSL --max-time 15 "https://calcforadvisors.ronbelisle.com/?deploy=$release_id" -o "$calc_body" \
   || ! grep -qi 'calcforadvisors' "$calc_body"; then
   rollback
   exit 1

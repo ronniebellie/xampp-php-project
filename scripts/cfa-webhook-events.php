@@ -11,8 +11,8 @@ if (!in_array($mode, ['test', 'live'], true) || !in_array($action, ['--check', '
     || !preg_match('/^[sr]k_' . $mode . '_/', STRIPE_SECRET_KEY)) {
     exit("Specify test or live with matching credentials and --check or --apply.\n");
 }
-$url = $mode === 'live' ? 'https://calcforadvisors.com/stripe-webhook.php' : rtrim((string) getenv('RB_CALCFORADVISORS_BASE_URL'), '/') . '/stripe-webhook.php';
-if ($mode === 'test' && (!str_starts_with($url, 'https://') || parse_url($url, PHP_URL_HOST) === 'calcforadvisors.com')) {
+$url = $mode === 'live' ? 'https://calcforadvisors.ronbelisle.com/stripe-webhook.php' : rtrim((string) getenv('RB_CALCFORADVISORS_BASE_URL'), '/') . '/stripe-webhook.php';
+if ($mode === 'test' && (!str_starts_with($url, 'https://') || in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), ['calcforadvisors.com', 'www.calcforadvisors.com', 'calcforadvisors.ronbelisle.com'], true))) {
     throw new RuntimeException('Specify a separate HTTPS sandbox site.');
 }
 $required = ['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.deleted',

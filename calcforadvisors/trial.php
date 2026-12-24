@@ -44,7 +44,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
   <?php include __DIR__ . '/includes/social-metadata.php'; ?>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?php echo $notFound || $trialExpired ? 'Calculators' : htmlspecialchars($firmName); ?> - calcforadvisors.com</title>
+  <title><?php echo $notFound || $trialExpired ? 'Calculators' : htmlspecialchars($firmName); ?> - Calc for Advisors</title>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -108,7 +108,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
   <div class="error-box">
     <h2>Page not found</h2>
     <p>This link is invalid or has been removed.</p>
-    <a href="index.html">Go to calcforadvisors.com</a>
+    <a href="index.html">Go to Calc for Advisors</a>
   </div>
 <?php elseif ($trialExpired): ?>
   <div class="error-box">
@@ -118,7 +118,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
   </div>
 <?php else: ?>
 
-  <a href="index.html" class="skip-back">← Back to calcforadvisors.com</a>
+  <a href="index.html" class="skip-back">← Back to Calc for Advisors</a>
 
   <div class="hero <?php echo !empty($bannerUrl) ? 'with-banner' : 'without-banner ' . (empty($logoUrl) ? 'no-logo' : ''); ?>">
     <div class="hero-mobile-text">
@@ -158,7 +158,7 @@ $calculators = array_map(static fn($c) => ['title'=>$c['name'], 'url'=>$calcBase
 
 
   <footer>
-    Calculators powered by <a href="https://ronbelisle.com" style="color:#94a3b8;">ronbelisle.com</a> · <a href="index.html" style="color:#94a3b8;">calcforadvisors.com</a>
+    Calculators powered by <a href="https://ronbelisle.com" style="color:#94a3b8;">ronbelisle.com</a> · <a href="index.html" style="color:#94a3b8;">Calc for Advisors</a>
   </footer>
 
 

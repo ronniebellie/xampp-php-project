@@ -16,13 +16,13 @@ function context(url, referrer = '') {
     return { window, document, scripts };
 }
 for (const url of [
-    'https://calcforadvisors.com/set-password.php?token=secret',
-    'https://calcforadvisors.com/trial-setup.php?token=secret',
+    'https://calcforadvisors.ronbelisle.com/set-password.php?token=secret',
+    'https://calcforadvisors.ronbelisle.com/trial-setup.php?token=secret',
     'https://ronbelisle.com/401k-on-track/?balance=123456',
     'https://ronbelisle.com/retirement-plan/?%74oken=secret',
     'https://ronbelisle.com/retirement-plan/#balance=123456',
-    'https://calcforadvisors.com/success.php?session_id=secret',
-    'https://calcforadvisors.com/set-password.php',
+    'https://calcforadvisors.ronbelisle.com/success.php?session_id=secret',
+    'https://calcforadvisors.ronbelisle.com/set-password.php',
     'https://ronbelisle.com/auth/reset-password.php'
 ]) {
     const c = context(url);
@@ -34,7 +34,7 @@ for (const ref of ['https://ronbelisle.com/?token=secret', 'https://ronbelisle.c
     const c = context('https://ronbelisle.com/', ref);
     check(c.scripts.length === 0 && c.window.dataLayer.length === 0, 'Sensitive referrer blocks tag');
 }
-const c = context('https://ronbelisle.com/retirement-plan/', 'https://calcforadvisors.com/');
+const c = context('https://ronbelisle.com/retirement-plan/', 'https://calcforadvisors.ronbelisle.com/');
 check(c.scripts.length === 1, 'Clean page loads one tag');
 c.window.rbAnalyticsInit('G-TEST');
 check(c.scripts.length === 1, 'Duplicate initialization does not duplicate tag');
@@ -43,7 +43,7 @@ const event = c.window.dataLayer.at(-1);
 check(event[0] === 'event' && event[1] === 'share_click', 'Event name preserved');
 check(event[2].method === 'copy_link', 'Non-sensitive interaction metadata preserved');
 check(event[2].page_location === 'https://ronbelisle.com/retirement-plan/', 'Explicit raw page URL overridden');
-check(event[2].page_referrer === 'https://calcforadvisors.com/', 'Explicit raw referrer overridden');
+check(event[2].page_referrer === 'https://calcforadvisors.ronbelisle.com/', 'Explicit raw referrer overridden');
 check(!JSON.stringify(c.window.dataLayer).includes('secret'), 'No token reaches queued events');
 const count = c.window.dataLayer.length;
 c.window.location = new URL('https://ronbelisle.com/retirement-plan/?balance=123456');

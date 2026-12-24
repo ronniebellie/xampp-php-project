@@ -55,9 +55,9 @@ if ($isLoggedIn) {
     $is_premium = rb_consumer_has_premium($conn,(int)$_SESSION['user_id']);
 }
 
-// Hide site header when embedded in calcforadvisors.com demos (white-label preview)
+// Hide site header when embedded in calcforadvisors.ronbelisle.com demos (white-label preview)
 $hide_site_header = isset($_GET['embed'])
-    || (!empty($_SERVER['HTTP_REFERER']) && strpos($_SERVER['HTTP_REFERER'], 'calcforadvisors.com') !== false);
+    || (!empty($_SERVER['HTTP_REFERER']) && strtolower((string) parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST)) === 'calcforadvisors.ronbelisle.com');
 $is_calculator_directory = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'calculators.php';
 
 // SEO: homepage
@@ -1079,7 +1079,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
         <h2 id="advisor-callout-title">For Financial Advisors</h2>
         <p>These retirement planning calculators are also available with advisor branding and additional tools designed for financial professionals.</p>
       </div>
-      <a class="btn" href="https://calcforadvisors.com/">Visit CalcForAdvisors.com &rarr;</a>
+      <a class="btn" href="https://calcforadvisors.ronbelisle.com/">Visit Calc for Advisors</a>
     </section>
     <?php endif; ?>
 

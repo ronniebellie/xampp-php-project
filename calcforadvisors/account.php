@@ -29,7 +29,7 @@ if (!$trialExpired) {
     $stmt->bind_result($trialSlug);
     $stmt->fetch();
     $stmt->close();
-    $baseUrl = defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.com';
+    $baseUrl = defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.ronbelisle.com';
     $trialUrl = $trialSlug ? $baseUrl . '/trial.php?s=' . $trialSlug : '';
 }
 $conn->close();
@@ -41,7 +41,7 @@ $conn->close();
     <?php include __DIR__ . '/includes/social-metadata.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Account - calcforadvisors.com</title>
+    <title>My Account - Calc for Advisors</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -98,7 +98,7 @@ $conn->close();
         <header>
             <h1>My Account</h1>
             <nav class="nav">
-                <a href="index.html">calcforadvisors.com</a>
+                <a href="index.html">Calc for Advisors</a>
                 <form method="POST" action="logout.php" style="display:inline;"><?php echo calcforadvisors_csrf_field(); ?><button type="submit" style="border:0;background:none;padding:0;color:#2c5282;text-decoration:none;font-weight:600;cursor:pointer;">Log out</button></form>
             </nav>
         </header>

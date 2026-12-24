@@ -84,5 +84,5 @@ function rb_advisor_reset_origin(): ?string
     if (!is_string($configured) || trim($configured) === '') {
         $configured = defined('CALCFORADVISORS_BASE_URL') ? (string) CALCFORADVISORS_BASE_URL : '';
     }
-    return rb_normalize_configured_origin(is_string($configured) ? $configured : null, ['calcforadvisors.com', 'www.calcforadvisors.com']);
+    return rb_normalize_configured_origin(is_string($configured) ? $configured : null, ['calcforadvisors.ronbelisle.com']);
 }
