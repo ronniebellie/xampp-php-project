@@ -25,7 +25,7 @@ environment variables:
     'consumer_base_url' => 'https://ronbelisle.com',
 ],
 'stripe' => [
-    'calcforadvisors_base_url' => 'https://calcforadvisors.com',
+    'calcforadvisors_base_url' => 'https://calcforadvisors.ronbelisle.com',
 ],
 'email' => [
     'transport' => 'smtp',

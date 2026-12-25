@@ -116,7 +116,7 @@ $isPremium = has_premium_access();
             <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568; line-height: 1.5;">
                 <strong>Save</strong> / <strong>Load</strong> — Store and recall scenarios. <strong>Compare</strong> — See two scenarios side-by-side.
                 <strong>PDF</strong> — Full report with chart and strategy comparison. <strong>CSV</strong> — Spreadsheet data.
-                <strong>Explain</strong> — AI plain-language analysis (below, after you run the analysis).
+                Personalized AI explanations are unavailable.
             </p>
         </div>
 <?php endif; ?>
@@ -342,7 +342,7 @@ $isPremium = has_premium_access();
 
         <?php if (!$isPremium): ?>
         <?php
-        $premium_upsell_headline = 'Save & Explain Your Couples Strategy';
+        $premium_upsell_headline = 'Save and compare your couples strategy';
         $premium_upsell_text = 'Upgrade to Premium to save scenarios, compare strategies, download PDF reports, export CSV data.';
         include(__DIR__ . '/../includes/premium-upsell-banner.php');
         ?>

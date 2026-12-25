@@ -1,4 +1,8 @@
-# Deploying calcforadvisors.com
+# Deploying Calc for Advisors
+
+Current public host: `https://calcforadvisors.ronbelisle.com`. `https://calcforadvisors.com` redirects there. Password-reset origin checks accept only `calcforadvisors.ronbelisle.com`. Do not set `stripe.calcforadvisors_base_url` to `https://calcforadvisors.com`.
+
+The notes below are the historical first-time setup for the purchased `calcforadvisors.com` domain. They are not the current public hostname.
 
 You’ve purchased **calcforadvisors.com** on DirectNic. To have it show the site on your existing DigitalOcean droplet (same server as ronbelisle.com), follow these steps.
 

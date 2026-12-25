@@ -1,7 +1,7 @@
 <?php
 /**
  * Unified Premium access check for ronbelisle.com calculators.
- * Returns true if user has Premium features (save, export, AI explain, extended projections).
+ * Returns true if user has Premium features (save, export, extended projections).
  *
  * Sources:
  * 1. verified consumer subscriptions or explicit unlinked manual grants

@@ -14,7 +14,7 @@ $expect(array_sum(array_map('count',$groups))===16,'Grouped advisor count differ
 foreach(rb_calculator_catalog() as $id=>$calculator){
     $resolved=cfa_advisor_calculator($id);
     $expect(($calculator['advisor'] === true) === ($resolved !== null), "Advisor filtering mismatch for {$id}.");
-    if($resolved){$badges=cfa_calculator_badges($resolved);$expect(!in_array('CSV',$badges,true),"CSV badge rendered for {$id}.");foreach(['save'=>'Save','compare'=>'Compare','pdf'=>'PDF','ai'=>'AI Explain']as$flag=>$label)$expect(in_array($label,$badges,true)===($resolved[$flag]===true),"Badge mismatch for {$id}: {$label}.");}
+    if($resolved){$badges=cfa_calculator_badges($resolved);$expect(!in_array('CSV',$badges,true),"CSV badge rendered for {$id}.");foreach(['save'=>'Save','compare'=>'Compare','pdf'=>'PDF']as$flag=>$label)$expect(in_array($label,$badges,true)===($resolved[$flag]===true),"Badge mismatch for {$id}: {$label}.");$expect(!in_array('AI Explain',$badges,true),"AI Explain badge rendered for {$id}.");}
 }
 $expect(cfa_advisor_calculator('debt-payoff')===null,'Excluded calculator accepted by wrapper.');
 $expect(cfa_advisor_calculator('../retirement-plan')===null,'Malformed calculator ID accepted.');

@@ -80,7 +80,7 @@ function cfa_advisor_calculator(string $id): ?array
 /** @return list<string> */
 function cfa_calculator_badges(array $calculator): array
 {
-    $labels = ['save' => 'Save', 'compare' => 'Compare', 'pdf' => 'PDF', 'ai' => 'AI Explain'];
+    $labels = ['save' => 'Save', 'compare' => 'Compare', 'pdf' => 'PDF'];
     $badges = [];
     foreach ($labels as $feature => $label) if (($calculator[$feature] ?? false) === true) $badges[] = $label;
     return $badges;

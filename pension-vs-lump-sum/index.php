@@ -47,7 +47,7 @@ $isPremium = has_premium_access();
 <?php if ($isPremium): ?>
 <div class="premium-features" style="background: #f0fff4; border: 2px solid #48bb78; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
   <h3 style="margin-top: 0; color: #22543d;">💾 Premium Features</h3>
-  <p style="margin: 0 0 12px 0; font-size: 14px; color: #22543d;">Save / Load — Store and recall scenarios. <strong>Explain</strong> — AI explains your results in plain language.</p>
+  <p style="margin: 0 0 12px 0; font-size: 14px; color: #22543d;">Save / Load — Store and recall scenarios in your account. Personalized AI explanations are unavailable.</p>
   <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
     <button type="button" id="saveScenarioBtn" class="btn-primary" style="background: #48bb78;">Save Scenario</button>
     <button type="button" id="loadScenarioBtn" class="btn-secondary">Load Scenario</button>
