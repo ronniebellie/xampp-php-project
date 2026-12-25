@@ -61,7 +61,7 @@ Configure in `/etc/ronbelisle/config.php`:
 - `auth.password_reset_secret`
 - `auth.consumer_base_url` = `https://ronbelisle.com`
 - `stripe.calcforadvisors_auth_secret` and
-  `stripe.calcforadvisors_base_url` = `https://calcforadvisors.com`
+  `stripe.calcforadvisors_base_url` = `https://calcforadvisors.ronbelisle.com`
 - `email.transport = smtp` plus from-address and SMTP settings.
   `email.smtp_secure` must be `tls` or `ssl`. Unencrypted or unsupported
   transports are rejected. The SMTP client verifies the server certificate

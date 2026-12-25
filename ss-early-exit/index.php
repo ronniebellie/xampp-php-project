@@ -127,7 +127,7 @@ $isPremium = has_premium_access();
                 <strong>PDF</strong> — Full report with chart.
                 <strong>CSV</strong> — Spreadsheet data.
                 <strong>Summary</strong> — One-page impact guide.
-                <strong>Explain</strong> — AI explains your results after you calculate.
+                Personalized AI explanations are unavailable.
             </p>
         </div>
 <?php endif; ?>

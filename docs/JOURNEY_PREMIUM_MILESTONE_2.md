@@ -37,7 +37,7 @@
 | Auth | Stripe signature header (`Stripe-Signature`) |
 | Session/CSRF | Not used (server-to-server) |
 
-CFA remains on `https://calcforadvisors.com/stripe-webhook.php` until a future consolidation.
+CFA production webhooks now use `https://calcforadvisors.ronbelisle.com/stripe-webhook.php`. `https://calcforadvisors.com` redirects to that host.
 
 ---
 

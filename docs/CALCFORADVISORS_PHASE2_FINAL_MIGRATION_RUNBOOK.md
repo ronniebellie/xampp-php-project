@@ -1,5 +1,7 @@
 # CalcForAdvisors Phase 2 final migration runbook
 
+Current public host: `https://calcforadvisors.ronbelisle.com`. Historical curl checks below still name `https://calcforadvisors.com`, which now redirects to the subdomain.
+
 Status: prepared only. Do not execute without a new explicit migration approval.
 Database migration, application deployment, Stripe changes, and Phase 4 are
 separate operations. The migration package is intentionally excluded from the

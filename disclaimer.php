@@ -148,15 +148,15 @@
             </ul>
             <p><strong>Always consult with qualified professionals</strong> (financial advisors, CPAs, attorneys, etc.) before making important financial decisions.</p>
 
-            <h2>AI-Generated Explanations</h2>
-            <p>Some features (including certain premium options) may offer <strong>plain-language summaries of your calculator results</strong> that are generated automatically. These explanations are for <strong>educational and informational purposes only</strong>, the same as the underlying numbers. They are <strong>not</strong> personalized financial, tax, or investment advice and do not create a professional relationship.</p>
-            <p>Automated text may <strong>oversimplify, omit caveats, or occasionally misstate</strong> what the model actually computed. Always verify important figures, labels, and takeaways against the <strong>calculator output, tables, and your own review</strong>—and rely on qualified professionals for decisions. Do not treat AI wording as a recommendation to take or avoid any specific action (such as a Roth conversion) simply because the summary uses favorable or unfavorable language.</p>
+            <h2>Browser Takeaways and Unavailable AI Explanations</h2>
+            <p>Calculator pages may show <strong>plain-language takeaways generated in your browser</strong>. Personalized AI explanations are unavailable. These local takeaways are for <strong>educational and informational purposes only</strong>, the same as the underlying numbers. They are <strong>not</strong> personalized financial, tax, or investment advice and do not create a professional relationship.</p>
+            <p>Automated text may <strong>oversimplify, omit caveats, or occasionally misstate</strong> what the model actually computed. Always verify important figures, labels, and takeaways against the <strong>calculator output, tables, and your own review</strong>—and rely on qualified professionals for decisions. Do not treat summary wording as a recommendation to take or avoid any specific action (such as a Roth conversion) simply because the summary uses favorable or unfavorable language.</p>
 
             <h2>No Warranties or Guarantees</h2>
             <p>While every effort has been made to ensure the accuracy of the calculators and information provided, this website makes <strong>no warranties or guarantees</strong> regarding:</p>
             <ul>
                 <li>The accuracy, completeness, or reliability of calculation results</li>
-                <li>The accuracy or completeness of any automated (AI) plain-language explanations or summaries of those results</li>
+                <li>The accuracy or completeness of any automated plain-language takeaways or summaries of those results</li>
                 <li>The suitability of any calculator for your particular needs</li>
                 <li>The timeliness or currency of tax laws, Social Security rules, or other regulations</li>
                 <li>Freedom from errors, bugs, or technical issues</li>
@@ -230,7 +230,9 @@
             <p>This website may contain links to external websites. We are not responsible for the content, accuracy, or privacy practices of any linked sites. Links do not constitute endorsement of those sites or their content.</p>
 
             <h2>Data Privacy</h2>
-            <p>Calculator inputs you enter are processed locally in your browser when possible. For premium features, some data may be stored on our servers to provide save/load functionality. We do not sell your personal information to third parties.</p>
+            <p>Calculator math runs in your browser. A calculation that is only typed into the page, and never saved, exported, or opened from a prefilled link, is not written to the account database.</p>
+            <p>New Roth Conversion saves can stay in a local encrypted vault on that browser. The vault passphrase is separate from the login password. Roth PDF and CSV exports, prefilled calculator links, and any older readable Roth records that remain on the server are outside that vault.</p>
+            <p>Other Premium scenario saves, Journey Premium plans, the budget app, and PDF or CSV exports still send financial details to this website’s server in a form the server administrator can read. Prefilled calculator links can also put dollar amounts in the web address, browser history, and server logs. Administrator screens do not list saved scenarios, Journey plans, or budget rows. That is not the same as making those records inaccessible to someone who administers the server. We do not sell your personal information to third parties.</p>
 
             <h2>Premium Features</h2>
             <p>Premium subscription features (scenario saving, PDF exports, advanced projections) are provided subject to this same disclaimer. Premium membership does not create a professional advisory relationship and does not constitute personalized advice.</p>
@@ -243,7 +245,7 @@
             <h2>Questions or Concerns?</h2>
             <p>If you have questions about this disclaimer or the use of these calculators, please contact us through the information provided on our website.</p>
 
-            <p class="last-updated">Last Updated: February <?php echo date('Y'); ?></p>
+            <p class="last-updated">Last Updated: December <?php echo date('Y'); ?></p>
 
             <div style="text-align: center;">
                 <a href="index.php" class="back-link">← Back to Calculators</a>
