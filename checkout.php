@@ -23,6 +23,6 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Start Calculator Premium — Ron Belisle</title><link rel="stylesheet" href="/css/shared-styles.css"></head>
 <body><main style="max-width:640px;margin:4rem auto;padding:1rem"><a href="/">Ron Belisle Financial Calculators</a><h1>Calculator Premium</h1>
 <p><?php echo $plan==='annual'?'$30 per year':'$3 per month'; ?> after a 7-day introductory trial for eligible accounts. One trial per account. Your existing trial or checkout is reused when available. Cancel through your account before the trial ends to avoid a charge.</p>
-<p>Premium adds saving, exports and explanations on supported calculators. Journey Premium is a separate guided planning product.</p>
+<p>Premium adds saving, exports, and browser-generated takeaways on supported calculators. Personalized AI explanations are unavailable. Journey Premium is a separate guided planning product.</p>
 <?php if($error):?><p role="alert"><?php echo htmlspecialchars($error,ENT_QUOTES,'UTF-8');?></p><?php endif;?>
 <form method="post"><?php echo rb_csrf_field();?><input type="hidden" name="plan" value="<?php echo $plan;?>"><button type="submit">Continue to secure checkout</button></form><p><a href="/account.php">Manage your account</a></p></main></body></html>

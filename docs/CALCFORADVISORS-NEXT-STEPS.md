@@ -1,5 +1,7 @@
 # calcforadvisors.com — Do This Now
 
+Current public host: `https://calcforadvisors.ronbelisle.com`. `https://calcforadvisors.com` redirects there. The steps below are the historical first-time droplet checklist for the purchased domain.
+
 You’ve already: pointed the domain to DigitalOcean, added the A record, and uploaded the site files. Do the following **on the droplet** (SSH in first).
 
 ---

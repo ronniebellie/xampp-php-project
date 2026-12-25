@@ -150,7 +150,7 @@ $conn->close();
 
         <div class="card">
             <h2>Resources</h2>
-            <p>Access calculators at ronbelisle.com. Trial accounts get core tools only; paid plans include save, export, AI explain, and extended projections.</p>
+            <p>Access calculators at ronbelisle.com. Trial accounts get core tools only; paid plans include save, export, and extended projections. Personalized AI explanations are unavailable.</p>
             <a href="get-calc-bridge-token.php" class="btn">Access calculators</a>
             <a href="index.html#samples" class="btn" style="margin-left: 8px; background: transparent; color: #2c5282; border: 2px solid #2c5282;">View demos</a>
         </div>

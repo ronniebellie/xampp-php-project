@@ -65,11 +65,11 @@ require_once __DIR__ . '/includes/seo_public_url.php';
 $seo_title = $is_calculator_directory ? "Individual Retirement Planning Calculators" : "Retirement Plan Builder & Financial Calculators";
 $seo_description = $is_calculator_directory
     ? "Explore focused retirement planning calculators for Social Security, spending, taxes, RMDs, debt, and portfolio decisions."
-    : "Build a year-by-year retirement plan with a free Retirement Plan Builder. Calculator Premium adds Monte Carlo stress testing, PDF reports, and AI explanations of your specific results.";
+    : "Build a year-by-year retirement plan with a free Retirement Plan Builder. Calculator Premium adds Monte Carlo stress testing, saved scenarios, and PDF reports.";
 $seo_url = rb_seo_public_url();
 $seo_site_name = "Ron Belisle Financial Calculators";
 $seo_og_image = rb_seo_site_base_url() . '/images/og-default.jpg';
-$seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insights';
+$seo_og_image_alt = 'Ron Belisle — Retirement planning calculators';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1054,8 +1054,6 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
       <?php endif; ?>
 
       <div id="tab-panel-retirement" class="tab-panel active" data-tab="retirement" role="tabpanel" aria-labelledby="tab-retirement"<?php if ($hide_site_header): ?> style="display:block"<?php endif; ?>>
-
-
         <section aria-label="Popular Planning Tools">
           <p class="section-kicker">Planning shortcuts</p>
           <div class="popular-grid">

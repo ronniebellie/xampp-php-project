@@ -294,7 +294,7 @@ $isPremium = has_premium_access();
         <?php if (!$isPremium): ?>
         <?php
         $premium_upsell_headline = 'Unlock Premium Features';
-        $premium_upsell_text = 'Upgrade to Premium to save and compare scenarios, export PDF and CSV reports, and access your conversion analysis across devices.';
+        $premium_upsell_text = 'Upgrade to Premium to save Roth scenarios in a local encrypted vault on this browser, compare scenarios, and export PDF and CSV reports.';
         include(__DIR__ . '/../includes/premium-upsell-banner.php');
         ?>
         <?php endif; ?>
