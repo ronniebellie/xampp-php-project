@@ -124,7 +124,7 @@ calc_body="$(mktemp)"
 trap 'rm -f "$homepage_body" "$directory_body" "$calc_body"' EXIT
 
 if ! curl -fsSL --max-time 15 "https://ronbelisle.com/?deploy=$release_id" -o "$homepage_body" \
-  || ! grep -q 'Build My Free Retirement Plan' "$homepage_body"; then
+  || ! grep -q 'id="retirement-plan"' "$homepage_body"; then
   rollback
   exit 1
 fi
