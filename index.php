@@ -1043,13 +1043,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
       <?php endif; ?>
 
       <div id="tab-panel-retirement" class="tab-panel active" data-tab="retirement" role="tabpanel" aria-labelledby="tab-retirement"<?php if ($hide_site_header): ?> style="display:block"<?php endif; ?>>
-        <section class="primary-tool" aria-label="Retirement app links">
-          <div>
-            <h3>Retirement Plan Builder</h3>
-            <p>Enter your numbers once and see how savings, Social Security, spending, RMDs, and estimated federal taxes fit together year by year. Calculator Premium adds a Monte Carlo stress test on the same plan, plus PDF export and AI explanations of your specific results.</p>
-          </div>
-          <a class="btn btn-primary" href="retirement-plan/">Open</a>
-        </section>
+
 
         <section aria-label="Popular Planning Tools">
           <p class="section-kicker">Planning shortcuts</p>
