@@ -865,17 +865,20 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
     .starting-points a{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--text);font-size:14px;font-weight:750;text-decoration:none}
     .starting-points a:hover{border-color:var(--accent);color:var(--accent)}
     .starting-points a span:first-child{color:var(--accent);font-size:12px}
-    .plan-section{margin-bottom:24px;box-shadow:0 6px 22px rgba(15,23,42,.05);border-top:4px solid var(--accent)}
+    .plan-section{margin-bottom:28px;background:#fffaf0;border:1px solid #e2d4ba;border-left:6px solid #b18b4a;box-shadow:0 6px 22px rgba(80,61,27,.06)}
     .plan-section .brand{gap:20px;grid-template-columns:minmax(0,1fr) 280px}
     .plan-section .brand-text{padding:28px}
-    .plan-section .brand-title{font-size:32px;line-height:1.15;letter-spacing:-.015em;margin:8px 0 0}
+    .plan-section .brand-title{font-family:Georgia,"Times New Roman",serif;font-size:40px;font-weight:400;line-height:1.12;letter-spacing:-.025em;color:#183b38;margin:12px 0 0}.plan-section .section-kicker{color:#85652f}.plan-section .brand-title::after{content:"";display:block;width:64px;height:3px;background:#b18b4a;margin-top:18px}.plan-section .hero-btn-primary{background:#183b38;border-color:#183b38;box-shadow:none}.plan-section .hero-btn-primary:hover{background:#24534e}
     .plan-section .brand-tagline{font-size:16px;margin-top:14px;line-height:1.6}
-    .plan-section .hero-actions{margin:20px 20px 20px 0;max-width:none;min-width:0}
+    .plan-section .hero-actions{margin:20px 20px 20px 0;max-width:none;min-width:0;background:rgba(255,255,255,.85);border-color:#e2d4ba}
     .plan-section .hero-primary-actions{align-items:flex-start;flex-direction:column;gap:8px}
     .workspace-note{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
     .workspace-note span{white-space:nowrap}
-    .planning-shell{border-top:4px solid #b6c6e4}
-    .planning-shell > .section-title{font-size:30px;line-height:1.2}
+    .planning-shell{--catalog-pad-x:22px;--catalog-pad-y:22px;padding:var(--catalog-pad-y) var(--catalog-pad-x);border-top:1px solid var(--border);overflow:hidden}
+    .calculator-intro{margin:calc(-1 * var(--catalog-pad-y)) calc(-1 * var(--catalog-pad-x)) 24px;padding:28px;background:#173654;border-bottom:4px solid #6b9ddd}
+    .calculator-intro .section-kicker{color:#f0d9ad;margin-bottom:10px}
+    .calculator-intro .section-title{color:#fff;font-size:32px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
+    .calculator-intro .section-copy{color:#e0e9f4;line-height:1.6;margin-top:12px}
     @media(max-width:920px){
       .plan-section .brand{grid-template-columns:1fr;gap:0}
       .plan-section .hero-actions{display:flex;margin:0 24px 24px;align-self:stretch;max-width:none}
@@ -889,11 +892,12 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
       .starting-points{flex-direction:column}
       .starting-points a{justify-content:flex-start;padding:12px;font-size:13px}
       .plan-section .brand-text{padding:22px 18px}
-      .plan-section .brand-title{font-size:26px}
+      .plan-section .brand-title{font-size:32px}
       .plan-section .hero-actions{margin:0 18px 18px;padding:16px}
       .plan-section .hero-primary-actions .hero-btn{min-height:44px;font-size:14px}
-      .planning-shell{padding:20px 16px}
-      .planning-shell > .section-title{font-size:26px}
+      .planning-shell{--catalog-pad-x:16px;--catalog-pad-y:20px;padding:var(--catalog-pad-y) var(--catalog-pad-x)}
+      .calculator-intro{padding:24px 18px}
+      .calculator-intro .section-title{font-size:27px}
     }
     @media(max-width:360px){.header-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.header-nav a{width:100%}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-btn,.btn{transition:none}}
@@ -1017,6 +1021,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
 
     <section class="planning-shell" id="planning-tools" aria-label="Individual calculators">
       <?php if (!$hide_site_header): ?>
+      <div class="calculator-intro">
         <p class="section-kicker">02 / Focused financial questions</p>
         <?php if ($is_calculator_directory): ?>
           <h2 class="section-title" id="planning-tools-title">Explore Individual Calculators</h2>
@@ -1025,6 +1030,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <h2 class="section-title" id="planning-tools-title">Explore Individual Calculators</h2>
           <p class="section-copy">Already know the question you want to answer? Choose a focused calculator for Social Security, spending, taxes, RMDs, portfolio risk, debt, and other financial planning topics.</p>
         <?php endif; ?>
+      </div>
       <?php endif; ?>
 
       <?php if (!$hide_site_header): ?>
