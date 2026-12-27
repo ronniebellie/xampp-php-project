@@ -844,26 +844,110 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
         line-height:1.4;
       }
     }
+
+    /* Site identity and the two homepage starting points. */
+    .site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 28px;background:linear-gradient(115deg,#10243e,#193b61);border:1px solid #254666;border-top:3px solid #d6b779;border-radius:14px;box-shadow:0 8px 24px rgba(16,36,62,.12)}
+    .site-identity{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none;flex-shrink:0}
+    .site-identity .mark{margin:0;width:56px;height:56px;font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:-.06em;font-weight:700;color:#10243e;background:#e2c58d;border:1px solid #f0d9ad;border-radius:10px;box-shadow:inset 0 0 0 4px #e2c58d,inset 0 0 0 5px rgba(16,36,62,.2)}
+    .site-identity strong{display:block;font-family:Georgia,"Times New Roman",serif;font-size:29px;font-weight:400;letter-spacing:-.02em;line-height:1.15}
+    .site-identity-note{display:block;font-size:10px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:#d5dfeb;margin-top:7px}
+    .header-nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .header-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;color:#eef4fc;font-size:14px;font-weight:650;text-decoration:none;border-radius:7px}
+    .header-nav a:hover{background:rgba(255,255,255,.1);color:#fff}.site-header a:focus-visible{outline-color:#f0d9ad}
+    .header-nav .header-account{border:1px solid #e2c58d;background:#e2c58d;color:#10243e;padding-inline:18px}.header-nav .header-account:hover{background:#f0d9ad;color:#10243e}
+    .skip-link{position:absolute;top:0;left:16px;transform:translateY(-130%);padding:10px 16px;background:white;z-index:10}
+    .skip-link:focus{transform:translateY(0)}
+    #main-content,#retirement-plan,#planning-tools{scroll-margin-top:20px}
+    .page-intro{padding:38px 0 30px;max-width:900px}
+    .page-intro h1{font-size:clamp(30px,4.3vw,44px);line-height:1.13;letter-spacing:-.025em;margin:8px 0 14px;max-width:780px}
+    .page-intro > p:not(.section-kicker){font-size:17px;color:var(--muted);line-height:1.6;max-width:730px;margin:0}
+    .starting-points{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+    .starting-points a{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--text);font-size:14px;font-weight:750;text-decoration:none}
+    .starting-points a:hover{border-color:var(--accent);color:var(--accent)}
+    .starting-points a span:first-child{color:var(--accent);font-size:12px}
+    .plan-section{margin-bottom:24px;box-shadow:0 6px 22px rgba(15,23,42,.05);border-top:4px solid var(--accent)}
+    .plan-section .brand{gap:20px;grid-template-columns:minmax(0,1fr) 280px}
+    .plan-section .brand-text{padding:28px}
+    .plan-section .brand-title{font-size:32px;line-height:1.15;letter-spacing:-.015em;margin:8px 0 0}
+    .plan-section .brand-tagline{font-size:16px;margin-top:14px;line-height:1.6}
+    .plan-section .hero-actions{margin:20px 20px 20px 0;max-width:none;min-width:0}
+    .plan-section .hero-primary-actions{align-items:flex-start;flex-direction:column;gap:8px}
+    .workspace-note{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+    .workspace-note span{white-space:nowrap}
+    .planning-shell{border-top:4px solid #b6c6e4}
+    .planning-shell > .section-title{font-size:30px;line-height:1.2}
+    @media(max-width:920px){
+      .plan-section .brand{grid-template-columns:1fr;gap:0}
+      .plan-section .hero-actions{display:flex;margin:0 24px 24px;align-self:stretch;max-width:none}
+    }
+    @media(max-width:640px){
+      .site-header{align-items:flex-start;flex-direction:column;gap:20px;padding:22px 18px 16px}.site-identity{gap:12px}.site-identity .mark{width:48px;height:48px;font-size:23px}.site-identity strong{font-size:27px}.site-identity-note{font-size:9px;letter-spacing:.1em}
+      .header-nav{justify-content:space-between;width:100%;gap:4px;padding-top:12px;border-top:1px solid rgba(255,255,255,.16)}
+      .header-nav a{font-size:12px;padding:9px 7px}.header-nav .header-account{padding-inline:12px}
+      .page-intro{padding:26px 6px 24px}
+      .page-intro > p:not(.section-kicker){font-size:16px}
+      .starting-points{flex-direction:column}
+      .starting-points a{justify-content:flex-start;padding:12px;font-size:13px}
+      .plan-section .brand-text{padding:22px 18px}
+      .plan-section .brand-title{font-size:26px}
+      .plan-section .hero-actions{margin:0 18px 18px;padding:16px}
+      .plan-section .hero-primary-actions .hero-btn{min-height:44px;font-size:14px}
+      .planning-shell{padding:20px 16px}
+      .planning-shell > .section-title{font-size:26px}
+    }
+    @media(max-width:360px){.header-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.header-nav a{width:100%}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-btn,.btn{transition:none}}
   </style>
 </head>
 <body>
   <div class="wrap">
 
     <?php if (!$hide_site_header): ?>
-    <div class="topbar" role="banner">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <a class="site-identity" href="/" aria-label="Ron Belisle home">
+        <span class="mark" aria-hidden="true">RB</span>
+        <span><strong>Ron Belisle</strong><span class="site-identity-note">Retirement planning tools</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="#retirement-plan">Your Retirement Journey</a>
+        <a href="#planning-tools">Calculators</a>
+        <a href="/about-me.php">About</a>
+        <?php if ($isLoggedIn): ?>
+          <a class="header-account" href="/account.php">My Account</a>
+        <?php else: ?>
+          <a class="header-account" href="/auth/login.php">Log In</a>
+        <?php endif; ?>
+      </nav>
+    </header>
+    <?php endif; ?>
+
+    <main id="main-content">
+    <?php if (!$hide_site_header): ?>
+    <div class="page-intro">
+      <p class="section-kicker">Understand your options</p>
+      <h1>Retirement planning, one clear step at a time.</h1>
+      <p>Build a connected retirement plan or explore a specific financial question. Choose the starting point that fits what you need today.</p>
+      <nav class="starting-points" aria-label="Choose your starting point">
+        <a href="#retirement-plan"><span>01</span> Your Retirement Journey <span aria-hidden="true">↓</span></a>
+        <a href="#planning-tools" data-rb-event="calculator_explore_click" data-rb-param-placement="homepage_intro"><span>02</span> Explore Individual Calculators <span aria-hidden="true">↓</span></a>
+      </nav>
+    </div>
+
+    <section class="topbar plan-section" id="retirement-plan" aria-labelledby="retirement-plan-title">
       <div class="brand">
         <div class="brand-text">
-          <a class="mark" href="/about-me.php" aria-label="About Ron Belisle">RB</a>
-          <h1 class="brand-title">See how your savings, Social Security, and spending fit together.</h1>
-          <p class="brand-tagline">Build a free retirement plan snapshot in about 10 minutes. Enter your numbers once to see your projected retirement income, portfolio withdrawals, RMDs, and estimated federal taxes year by year.</p>
+          <p class="section-kicker">01 / A connected retirement plan</p>
+          <h2 class="brand-title" id="retirement-plan-title">Retirement Planning Journey</h2>
+          <p class="brand-tagline">See how your savings, Social Security, and spending fit together year by year. The guided planning workspace brings your projected income, portfolio withdrawals, RMDs, and estimated federal taxes into one view.</p>
           <ul class="hero-trust" aria-label="Retirement plan builder benefits">
             <li>Free to use</li>
             <li>No account required</li>
-            <li>Your starting point for retirement decisions</li>
+            <li>Year-by-year retirement snapshot</li>
           </ul>
           <div class="hero-primary-actions">
-            <a href="https://journey.ronbelisle.com/" class="hero-btn <?php echo $is_calculator_directory ? 'hero-btn-secondary' : 'hero-btn-primary'; ?>" data-rb-event="retirement_plan_start" data-rb-param-placement="homepage_hero">Build My Free Retirement Plan</a>
-            <a href="#planning-tools" class="hero-btn <?php echo $is_calculator_directory ? 'hero-btn-primary' : 'hero-btn-secondary'; ?>"<?php if ($is_calculator_directory): ?> aria-current="page"<?php endif; ?> data-rb-event="calculator_explore_click" data-rb-param-placement="homepage_hero">Explore Individual Calculators</a>
+            <a href="https://journey.ronbelisle.com/" class="hero-btn hero-btn-primary" data-rb-event="retirement_plan_start" data-rb-param-placement="homepage_hero">Begin Your Journey</a>
+            <p class="workspace-note">Opens the guided workspace at <span>journey.ronbelisle.com</span>.</p>
           </div>
         </div>
         <div class="hero-actions">
@@ -886,7 +970,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <?php else: ?>
             <div class="hero-premium-path">
               <p class="hero-action-label">Calculator Premium</p>
-              <p class="hero-action-note">Start with the free plan above, then add saved scenarios, reports, and advanced projections when you need them.</p>
+              <p class="hero-action-note">Explore the free tools, then see which saved-scenario, report, and projection features Calculator Premium adds.</p>
               <a href="premium.html" class="hero-btn hero-btn-secondary" data-rb-event="premium_details_click" data-rb-param-placement="homepage_hero">See Calculator Premium</a>
             </div>
             <div class="hero-login-path">
@@ -896,12 +980,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <?php endif; ?>
         </div>
       </div>
-    </div>
-
-    <nav class="site-top-nav" aria-label="Site sections">
-      <a href="/#planning-tools" class="active" aria-current="page">Calculators</a>
-      <a href="https://journey.ronbelisle.com/" aria-label="Open the guided retirement plan" data-rb-event="journey_promotion_click" data-rb-param-placement="navigation">Guided Retirement Plan</a>
-    </nav>
+    </section>
     <?php endif; ?>
 
     <?php if ($is_premium): ?>
@@ -936,14 +1015,14 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
     <?php endif; ?>
 
 
-    <main class="planning-shell" id="planning-tools">
+    <section class="planning-shell" id="planning-tools" aria-label="Individual calculators">
       <?php if (!$hide_site_header): ?>
-        <p class="section-kicker">Planning workspace</p>
+        <p class="section-kicker">02 / Focused financial questions</p>
         <?php if ($is_calculator_directory): ?>
-          <h2 class="section-title">Choose a focused retirement question</h2>
+          <h2 class="section-title" id="planning-tools-title">Explore Individual Calculators</h2>
           <p class="section-copy">Start with the Retirement Plan Builder if you want one connected view of your retirement. Use these focused tools when you already know the specific decision you want to explore—Social Security, spending, taxes, RMDs, portfolio risk, debt, or estate planning.</p>
         <?php else: ?>
-          <h2 class="section-title">Explore individual planning decisions</h2>
+          <h2 class="section-title" id="planning-tools-title">Explore Individual Calculators</h2>
           <p class="section-copy">Already know the question you want to answer? Choose a focused calculator for Social Security, spending, taxes, RMDs, portfolio risk, debt, and other financial planning topics.</p>
         <?php endif; ?>
       <?php endif; ?>
@@ -1063,6 +1142,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           </section>
         </div>
       </div>
+    </section>
     </main>
 
     <?php if (!$hide_site_header): ?>
@@ -1124,7 +1204,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
 
       // The directory opens at its existing anchor; leave explicit section links intact.
       // replace() avoids adding a second history entry for a bare directory visit.
-      if (!location.hash) {
+      if (<?php echo $is_calculator_directory ? 'true' : 'false'; ?> && !location.hash) {
         location.replace(location.pathname + location.search + '#planning-tools');
       } else if (['#foundation', '#early-career', '#retirement'].indexOf(location.hash.toLowerCase()) !== -1) {
         document.getElementById('planning-tools').scrollIntoView();
