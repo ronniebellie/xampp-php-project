@@ -56,8 +56,8 @@ if ($isLoggedIn) {
 }
 
 // Hide site header when embedded in calcforadvisors.ronbelisle.com demos (white-label preview)
-$hide_site_header = isset($_GET['embed'])
-    || (!empty($_SERVER['HTTP_REFERER']) && strtolower((string) parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST)) === 'calcforadvisors.ronbelisle.com');
+require_once __DIR__ . "/includes/embed_mode.php";
+$hide_site_header = rb_is_embed_mode();
 $is_calculator_directory = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'calculators.php';
 
 // SEO: homepage
@@ -863,7 +863,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           </ul>
           <div class="hero-primary-actions">
             <a href="https://journey.ronbelisle.com/" class="hero-btn <?php echo $is_calculator_directory ? 'hero-btn-secondary' : 'hero-btn-primary'; ?>" data-rb-event="retirement_plan_start" data-rb-param-placement="homepage_hero">Build My Free Retirement Plan</a>
-            <a href="calculators.php#planning-tools" class="hero-btn <?php echo $is_calculator_directory ? 'hero-btn-primary' : 'hero-btn-secondary'; ?>"<?php if ($is_calculator_directory): ?> aria-current="page"<?php endif; ?> data-rb-event="calculator_explore_click" data-rb-param-placement="homepage_hero">Explore Individual Calculators</a>
+            <a href="#planning-tools" class="hero-btn <?php echo $is_calculator_directory ? 'hero-btn-primary' : 'hero-btn-secondary'; ?>"<?php if ($is_calculator_directory): ?> aria-current="page"<?php endif; ?> data-rb-event="calculator_explore_click" data-rb-param-placement="homepage_hero">Explore Individual Calculators</a>
           </div>
         </div>
         <div class="hero-actions">
@@ -899,7 +899,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
     </div>
 
     <nav class="site-top-nav" aria-label="Site sections">
-      <a href="/calculators.php#planning-tools" class="active" aria-current="page">Calculators</a>
+      <a href="/#planning-tools" class="active" aria-current="page">Calculators</a>
       <a href="https://journey.ronbelisle.com/" aria-label="Open the guided retirement plan" data-rb-event="journey_promotion_click" data-rb-param-placement="navigation">Guided Retirement Plan</a>
     </nav>
     <?php endif; ?>
@@ -935,7 +935,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
       </div>
     <?php endif; ?>
 
-    <?php if ($is_calculator_directory): ?>
+
     <main class="planning-shell" id="planning-tools">
       <?php if (!$hide_site_header): ?>
         <p class="section-kicker">Planning workspace</p>
@@ -1064,14 +1064,6 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
         </div>
       </div>
     </main>
-    <?php else: ?>
-    <section class="planning-shell" id="planning-tools" aria-labelledby="planning-tools-title">
-      <p class="section-kicker">Planning workspace</p>
-      <h2 class="section-title" id="planning-tools-title">Start with one clear retirement plan</h2>
-      <p class="section-copy">The Retirement Plan Builder brings your savings, Social Security, spending, RMDs, and estimated taxes into one year-by-year snapshot. If you already know the specific question you want to answer, browse the focused calculators.</p>
-      <a class="btn btn-primary" href="calculators.php#planning-tools">Browse Individual Calculators</a>
-    </section>
-    <?php endif; ?>
 
     <?php if (!$hide_site_header): ?>
     <section class="advisor-callout" aria-labelledby="advisor-callout-title">
