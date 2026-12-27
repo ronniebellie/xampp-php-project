@@ -902,6 +902,7 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
     @media(max-width:360px){.header-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.header-nav a{width:100%}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-btn,.btn{transition:none}}
   </style>
+  <link rel="stylesheet" href="css/homepage-design.css?v=1">
 </head>
 <body>
   <div class="wrap">
@@ -942,47 +943,28 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
       <div class="brand">
         <div class="brand-text">
           <p class="section-kicker">01 / A connected retirement plan</p>
-          <h2 class="brand-title" id="retirement-plan-title">Retirement Planning Journey</h2>
-          <p class="brand-tagline">See how your savings, Social Security, and spending fit together year by year. The guided planning workspace brings your projected income, portfolio withdrawals, RMDs, and estimated federal taxes into one view.</p>
-          <ul class="hero-trust" aria-label="Retirement plan builder benefits">
-            <li>Free to use</li>
-            <li>No account required</li>
-            <li>Year-by-year retirement snapshot</li>
+          <h2 class="brand-title" id="retirement-plan-title">Your Retirement Journey</h2>
+          <p class="brand-tagline">Work through the connected decisions that shape retirement—spending, Social Security, income, taxes, and protecting your family. This guided, six-phase Journey helps you build your plan one decision at a time.</p>
+          <ul class="hero-trust" aria-label="Retirement Journey benefits">
+            <li>All six phases are free</li>
+            <li>Work through one decision at a time</li>
           </ul>
           <div class="hero-primary-actions">
             <a href="https://journey.ronbelisle.com/" class="hero-btn hero-btn-primary" data-rb-event="retirement_plan_start" data-rb-param-placement="homepage_hero">Begin Your Journey</a>
             <p class="workspace-note">Opens the guided workspace at <span>journey.ronbelisle.com</span>.</p>
           </div>
         </div>
-        <div class="hero-actions">
-          <?php if ($isLoggedIn): ?>
-            <p class="hero-action-label">Existing member</p>
-            <p class="hero-welcome">Welcome back, <strong><?php echo htmlspecialchars($userName); ?></strong></p>
-            <form method="POST" action="auth/logout.php" style="display:inline;">
-              <?php echo rb_csrf_field(); ?>
-              <button type="submit" class="hero-btn hero-btn-secondary">Log Out</button>
-            </form>
-            <?php if (!$is_premium): ?>
-              <div class="hero-premium-path">
-                <p class="hero-action-label">Calculator Premium</p>
-                <p class="hero-action-note">Learn about the subscription and start a 7-day free trial.</p>
-                <a href="premium.html" class="hero-btn hero-btn-premium" data-rb-event="premium_trial_click" data-rb-param-placement="homepage_member_hero">Try Calculator Premium Free for 7 Days</a>
-              </div>
-            <?php else: ?>
-              <span class="premium-badge">✨ Calculator Premium Member</span>
-            <?php endif; ?>
-          <?php else: ?>
-            <div class="hero-premium-path">
-              <p class="hero-action-label">Calculator Premium</p>
-              <p class="hero-action-note">Explore the free tools, then see which saved-scenario, report, and projection features Calculator Premium adds.</p>
-              <a href="premium.html" class="hero-btn hero-btn-secondary" data-rb-event="premium_details_click" data-rb-param-placement="homepage_hero">See Calculator Premium</a>
-            </div>
-            <div class="hero-login-path">
-              <p class="hero-action-label">Already have a Calculator Premium account?</p>
-              <a href="auth/login.php" class="hero-btn hero-btn-secondary">Log In</a>
-            </div>
-          <?php endif; ?>
-        </div>
+        <aside class="journey-overview" aria-label="Six phases of the Retirement Journey">
+          <p>Six guided phases</p>
+          <ol>
+            <li>Spending &amp; Goals</li>
+            <li>Social Security</li>
+            <li>Build Your Plan</li>
+            <li>Stress Test</li>
+            <li>Tax Strategy</li>
+            <li>Survivor Planning</li>
+          </ol>
+        </aside>
       </div>
     </section>
     <?php endif; ?>
@@ -1031,6 +1013,35 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators and AI insi
           <p class="section-copy">Already know the question you want to answer? Choose a focused calculator for Social Security, spending, taxes, RMDs, portfolio risk, debt, and other financial planning topics.</p>
         <?php endif; ?>
       </div>
+        <div class="calculator-access<?php if ($isLoggedIn): ?> member-access<?php endif; ?>">
+          <?php if ($isLoggedIn): ?>
+            <p class="hero-action-label">Existing member</p>
+            <p class="hero-welcome">Welcome back, <strong><?php echo htmlspecialchars($userName); ?></strong></p>
+            <form method="POST" action="auth/logout.php" style="display:inline;">
+              <?php echo rb_csrf_field(); ?>
+              <button type="submit" class="hero-btn hero-btn-secondary">Log Out</button>
+            </form>
+            <?php if (!$is_premium): ?>
+              <div class="hero-premium-path">
+                <p class="hero-action-label">Calculator Premium</p>
+                <p class="hero-action-note">Learn about the subscription and start a 7-day free trial.</p>
+                <a href="premium.html" class="hero-btn hero-btn-premium" data-rb-event="premium_trial_click" data-rb-param-placement="homepage_member_hero">Try Calculator Premium Free for 7 Days</a>
+              </div>
+            <?php else: ?>
+              <span class="premium-badge">✨ Calculator Premium Member</span>
+            <?php endif; ?>
+          <?php else: ?>
+            <div class="hero-premium-path">
+              <p class="hero-action-label">Calculator Premium</p>
+              <p class="hero-action-note">Explore the free tools, then see which saved-scenario, report, and projection features Calculator Premium adds.</p>
+              <a href="premium.html" class="hero-btn hero-btn-secondary" data-rb-event="premium_details_click" data-rb-param-placement="homepage_hero">See Calculator Premium</a>
+            </div>
+            <div class="hero-login-path">
+              <p class="hero-action-label">Already have a Calculator Premium account?</p>
+              <a href="auth/login.php" class="hero-btn hero-btn-secondary">Log In</a>
+            </div>
+          <?php endif; ?>
+        </div>
       <?php endif; ?>
 
       <?php if (!$hide_site_header): ?>

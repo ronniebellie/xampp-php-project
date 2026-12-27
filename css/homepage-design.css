@@ -1,0 +1,98 @@
+/* Approved light homepage design. Scoped to index.php and calculators.php. */
+body { background: rgb(247, 248, 246); color: rgb(41, 59, 53); }
+.wrap { max-width: 1180px; padding-top: 28px; }
+.site-header { background: rgb(255, 255, 255); border-radius: 10px; box-shadow: none; border-color: rgb(129, 166, 152) rgb(213, 223, 217) rgb(213, 223, 217); border-width: 3px 1px 1px; border-style: solid; border-image: none; }
+.page-intro { padding-top: 44px; padding-bottom: 36px; }
+.page-intro h1 { letter-spacing: -0.035em; }
+.page-intro .section-kicker { color: rgb(128, 96, 39); }
+.starting-points a { background: transparent; border-color: rgb(205, 211, 216); border-radius: 7px; }
+.starting-points a span:first-child { color: rgb(128, 96, 39); }
+.plan-section { background: rgb(237, 244, 240); border: 1px solid rgb(202, 220, 210); border-radius: 14px; box-shadow: none; margin-bottom: 38px; }
+.plan-section .brand { grid-template-columns: minmax(0px, 1fr) 290px; gap: 34px; align-items: center; padding: 34px; }
+.plan-section .brand-text { padding: 0px; }
+.plan-section .section-kicker { color: rgb(56, 105, 91); }
+.plan-section .brand-title { color: rgb(36, 63, 52); font-size: 42px; line-height: 1.12; max-width: 560px; }
+.plan-section .brand-title::after { display: none; }
+.plan-section .brand-tagline { color: rgb(224, 231, 237); line-height: 1.7; font-size: 16px; max-width: 600px; }
+.plan-section .hero-trust { color: rgb(224, 231, 237); gap: 10px 18px; font-weight: 500; }
+.plan-section .hero-trust li::before { color: rgb(40, 102, 90); }
+.plan-section .hero-btn-primary { background: rgb(40, 102, 90); border-color: rgb(40, 102, 90); color: rgb(255, 255, 255); min-height: 48px; border-radius: 7px; padding-inline: 22px; }
+.plan-section .hero-btn-primary:hover { background: rgb(33, 79, 70); color: rgb(255, 255, 255); }
+.plan-section a:focus-visible { outline-color: rgb(240, 217, 173); }
+.plan-section .workspace-note { color: rgb(83, 109, 94); }
+.journey-overview { border-left: 1px solid rgb(191, 210, 199); padding-left: 28px; color: rgb(47, 76, 61); border-top-color: rgb(191, 210, 199); border-right-color: rgb(191, 210, 199); border-bottom-color: rgb(191, 210, 199); }
+.journey-overview > p { color: rgb(56, 105, 91); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 750; margin: 0px 0px 18px; }
+.journey-overview ol { list-style: none; counter-reset: phase 0; padding: 0px; margin: 0px; display: grid; gap: 13px; }
+.journey-overview li { counter-increment: phase 1; display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.35; }
+.journey-overview li::before { content: counter(phase); display: grid; place-items: center; flex: 0 0 28px; height: 28px; border: 1px solid rgb(154, 185, 169); border-radius: 50%; color: rgb(49, 89, 74); font-size: 12px; background: rgb(255, 255, 255); }
+.planning-shell { border-radius: 14px; background: rgb(255, 255, 255); border: 1px solid rgb(216, 220, 224); box-shadow: none; --catalog-pad-x: 28px; --catalog-pad-y: 28px; }
+.calculator-intro { background: transparent; border-bottom: 1px solid rgb(216, 220, 224); margin: 0px 0px 24px; padding: 0px 0px 24px; }
+.calculator-intro .section-kicker { color: rgb(56, 105, 91); }
+.calculator-intro .section-title { color: rgb(20, 45, 67); font-size: 34px; line-height: 1.15; }
+.calculator-intro .section-copy { color: rgb(82, 96, 113); max-width: 780px; }
+.calculator-access { display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; border: 1px solid rgb(216, 220, 224); border-radius: 8px; background: rgb(248, 249, 250); padding: 18px 20px; margin-bottom: 24px; }
+.calculator-access .hero-premium-path { border: 0px; padding: 0px; }
+.calculator-access .hero-action-label { font-size: 14px; color: rgb(20, 45, 67); }
+.calculator-access .hero-action-note { font-size: 13px; margin-top: 5px; max-width: 500px; }
+.calculator-access .hero-btn { min-height: 40px; width: auto; background: white; border: 1px solid rgb(189, 200, 210); border-radius: 6px; font-size: 13px; margin-top: 10px; padding: 10px 14px; }
+.calculator-tab-shell { background: rgb(241, 243, 245); border-color: rgb(216, 220, 224); border-radius: 8px; }
+.calculator-tab { border-radius: 5px; line-height: 1.45; }
+.popular-grid { gap: 14px; }
+.tool-card { border-color: rgb(216, 220, 224); border-radius: 9px; box-shadow: none; padding: 20px; min-height: 0px; }
+.tool-card:hover { border-color: rgb(135, 155, 170); transform: none; box-shadow: none; }
+.tool-card h3 { font-size: 17px; line-height: 1.35; color: rgb(20, 45, 67); }
+.tool-card p { font-size: 14px; line-height: 1.65; }
+.tool-action { color: rgb(40, 102, 90); font-size: 13px; letter-spacing: 0px; }
+.goal-grid { gap: 18px; margin-top: 28px; }
+.goal-section { border-color: rgb(216, 220, 224); border-radius: 8px; box-shadow: none; }
+.goal-heading { background: rgb(248, 249, 250); border-bottom: 1px solid rgb(216, 220, 224); padding: 20px; align-items: flex-start; }
+.goal-heading h2 { font-size: 20px; color: rgb(20, 45, 67); line-height: 1.25; }
+.goal-heading p { line-height: 1.5; margin-top: 8px; }
+.goal-icon { background: rgb(230, 239, 234); color: rgb(49, 89, 74); border-radius: 6px; box-shadow: none; }
+.tool-row { padding: 18px 20px; }
+.tool-row p { line-height: 1.6; }
+.advisor-callout { border-width: 1px 0px 0px; border-style: solid none none; border-color: rgb(204, 210, 216) currentcolor currentcolor; border-image: none; border-radius: 0px; background: transparent; padding: 26px 0px; }
+:root { --accent: #28665a; --accent-strong: #214f46; --text: #293b35; --muted: #586b63; }
+.site-identity { color: rgb(41, 59, 53); }
+.site-identity .mark { background: rgb(222, 235, 229); border-color: rgb(190, 211, 200); box-shadow: none; color: rgb(49, 89, 74); }
+.site-identity-note { color: rgb(96, 115, 105); }
+.header-nav a { color: rgb(61, 84, 73); }
+.header-nav a:hover { background: rgb(237, 243, 239); color: rgb(33, 79, 70); }
+.header-nav .header-account { background: rgb(40, 102, 90); border-color: rgb(40, 102, 90); color: rgb(255, 255, 255); }
+.header-nav .header-account:hover { background: rgb(33, 79, 70); color: rgb(255, 255, 255); }
+.site-header a:focus-visible, .plan-section a:focus-visible { outline-color: rgb(40, 102, 90); }
+.page-intro .section-kicker, .starting-points a span:first-child { color: rgb(56, 105, 91); }
+.plan-section .brand-tagline, .plan-section .hero-trust { color: rgb(70, 95, 82); }
+.calculator-intro .section-title, .tool-card h3, .goal-heading h2 { color: rgb(41, 59, 53); }
+.premium-banner { background: rgb(237, 244, 240); border: 1px solid rgb(202, 220, 210); box-shadow: none; }
+.premium-banner h2, .premium-banner p, .premium-banner-pricing, .premium-feature-item { color: rgb(41, 59, 53); }
+.premium-banner-cta { background: rgb(40, 102, 90); color: rgb(255, 255, 255); }
+@media (max-width: 920px) {
+  .plan-section .brand { grid-template-columns: 1fr; gap: 28px; }
+  .journey-overview { border-left: 0px rgb(191, 210, 199); border-top: 1px solid rgb(191, 210, 199); padding: 22px 0px 0px; border-right-color: rgb(191, 210, 199); border-bottom-color: rgb(191, 210, 199); }
+  .journey-overview ol { grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 14px 20px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding-top: 12px; }
+  .page-intro { padding-top: 28px; }
+  .plan-section .brand { padding: 26px 20px; }
+  .plan-section .brand-title { font-size: 34px; }
+  .journey-overview ol { grid-template-columns: 1fr; gap: 12px; }
+  .plan-section .brand-tagline { font-size: 15px; }
+  .planning-shell { --catalog-pad-x: 18px; --catalog-pad-y: 24px; }
+  .calculator-intro .section-title { font-size: 29px; }
+  .calculator-access { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+  .calculator-access .hero-login-path { border-top: 1px solid rgb(216, 220, 224); padding-top: 14px; }
+  .tool-card { padding: 18px; }
+  .tool-card h3 { font-size: 17px; }
+  .tool-card p { font-size: 14px; }
+  .goal-heading { padding: 18px; }
+  .goal-heading h2 { font-size: 19px; }
+  .tool-row { padding: 16px 18px; }
+  .tool-row h3 { font-size: 15px; }
+  .tool-row p { font-size: 14px; }
+  .popular-grid { gap: 12px; }
+  .goal-grid { gap: 16px; }
+}
+.calculator-access.member-access{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}.member-access .hero-premium-path{flex-basis:100%}.member-access .hero-welcome{margin:0}.member-access form{margin:0}.member-access .premium-badge{margin-left:auto}
+.premium-banner.member{background:#edf4f0}.premium-banner.member .premium-banner-cta{background:#28665a;border-color:#28665a;color:#fff}
