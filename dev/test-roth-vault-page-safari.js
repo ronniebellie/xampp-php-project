@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 'use strict';
+// macOS-only: this driver talks to Safari via safaridriver, not Playwright.
+// On other platforms the process exits with "Safari page test runs on macOS".
 
 const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');

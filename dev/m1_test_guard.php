@@ -61,9 +61,10 @@ function rb_m1_guard_before_sql(): void
 
 function rb_m1_admin_sql(string $sql): void
 {
-    $command = 'sudo mysql --protocol=socket --batch --skip-column-names -e ' . escapeshellarg($sql);
-    exec($command, $output, $code);
-    if ($code !== 0) {
+    require_once __DIR__ . '/mysql_admin.php';
+    try {
+        rb_test_mysql_admin_sql($sql);
+    } catch (Throwable $e) {
         throw new RuntimeException('M1 test database administrator command failed.');
     }
 }

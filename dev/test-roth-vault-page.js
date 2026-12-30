@@ -7,15 +7,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { adminSql } = require('./mysql-admin');
 
 const root = path.resolve(__dirname, '..');
 const port = Number(process.env.RB_ROTH_PAGE_PORT || 18765);
 const browserName = process.env.RB_ROTH_BROWSER || 'chrome';
 const base = 'http://127.0.0.1:' + port;
-
-function adminSql(sql) {
-  execFileSync('sudo', ['mysql', '--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
-}
 
 function phpHash(password) {
   return execFileSync('php', ['-r', 'echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT);'], {
@@ -93,10 +90,9 @@ async function launchBrowser() {
   if (browserName === 'safari') {
     throw new Error('Use Safari on macOS through the Safari page driver, not Playwright WebKit.');
   }
-  return chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox']
-  });
+  const launch = { headless: true, args: ['--no-sandbox'] };
+  if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+  return chromium.launch(launch);
 }
 
 (async () => {
