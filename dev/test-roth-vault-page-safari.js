@@ -17,10 +17,16 @@ const phpBin = process.env.PHP_BIN || 'php';
 
 function adminSql(sql) {
   if (process.env.RB_MYSQL_ADMIN) {
-    execFileSync(process.env.RB_MYSQL_ADMIN, ['-e', sql], { stdio: 'pipe', shell: true });
+    execFileSync(process.env.RB_MYSQL_ADMIN, ['-e', sql], { stdio: 'pipe' });
     return;
   }
-  execFileSync('sudo', ['mysql', '--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
+  const mysqlClient = process.env.RB_MYSQL_CLIENT || process.env.MYSQL_BIN || 'mysql';
+  try {
+    execFileSync(mysqlClient, ['--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
+    return;
+  } catch (_) {
+    execFileSync('sudo', [mysqlClient, '--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
+  }
 }
 
 function phpHash(password) {
