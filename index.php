@@ -1054,6 +1054,8 @@ $seo_og_image_alt = 'Ron Belisle — Retirement planning calculators';
       <?php endif; ?>
 
       <div id="tab-panel-retirement" class="tab-panel active" data-tab="retirement" role="tabpanel" aria-labelledby="tab-retirement"<?php if ($hide_site_header): ?> style="display:block"<?php endif; ?>>
+
+
         <section aria-label="Popular Planning Tools">
           <p class="section-kicker">Planning shortcuts</p>
           <div class="popular-grid">
