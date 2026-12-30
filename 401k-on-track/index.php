@@ -53,7 +53,7 @@ $isPremium = has_premium_access();
     <button type="button" id="downloadCsvBtn" class="btn-primary" style="background: #3182ce; color: white;">📊 CSV</button>
     <span id="saveStatus" style="color: #22543d; font-weight: 600;"></span>
   </div>
-  <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568;">Save / Load / Compare / PDF / CSV. <strong>Explain</strong> — AI explains your results in plain language.</p>
+  <p style="margin: 12px 0 0 0; font-size: 13px; color: #4a5568;">Save / Load / Compare / PDF / CSV. Personalized AI explanations are unavailable.</p>
 </div>
 <?php endif; ?>
 

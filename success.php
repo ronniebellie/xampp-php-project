@@ -20,6 +20,6 @@ try{$status=rb_consumer_status($conn,$id);}catch(Throwable $e){$error='Subscript
 <body><main style="max-width:640px;margin:4rem auto;padding:1rem"><a href="/">Ron Belisle Financial Calculators</a>
 <h1><?php echo $status['has_premium']?'Calculator Premium is active':'Confirm Calculator Premium';?></h1>
 <?php if($error):?><p role="alert"><?php echo htmlspecialchars($error,ENT_QUOTES,'UTF-8');?></p><?php endif;?>
-<?php if($status['has_premium']):?><p>You can use saving, exports and explanations on supported calculators. Journey Premium remains a separate subscription.</p>
+<?php if($status['has_premium']):?><p>You can use saving, exports, and browser-generated takeaways on supported calculators. Personalized AI explanations are unavailable. Journey Premium remains a separate subscription.</p>
 <?php else:?><p>Confirm your completed checkout to refresh your account. Access begins only after your subscription is verified.</p><form method="post" action="/success.php"><?php echo rb_csrf_field();?><input type="hidden" name="session_id" value="<?php echo htmlspecialchars($sessionId,ENT_QUOTES,'UTF-8');?>"><button type="submit">Confirm my subscription</button></form><?php endif;?>
 <p><a href="/account.php">Manage your account and billing</a> · <a href="/retirement-plan/">Open your quick retirement snapshot</a></p></main></body></html>

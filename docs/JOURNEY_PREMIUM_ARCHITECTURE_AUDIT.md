@@ -1,5 +1,7 @@
 # Journey Premium Architecture Audit
 
+Current Calc for Advisors public host: `https://calcforadvisors.ronbelisle.com`. Historical references below to `calcforadvisors.com` describe the host in use on the audit date.
+
 **Status:** Audit only — **not an implementation plan**  
 **Date:** 2026-07-25  
 **Scope:** Existing production Premium / auth / Stripe infrastructure used by calcforadvisors.com and ronbelisle.com, evaluated for reuse by the Retirement Planning Journey (`journey.ronbelisle.com`)  

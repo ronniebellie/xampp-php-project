@@ -194,7 +194,7 @@ if ($isEmbed) {
                 <p class="premium-banner-pricing"><?php echo htmlspecialchars($premiumPricingBlurb); ?></p>
                 <p class="premium-banner-value" aria-label="Premium benefits">
                     <span>Save &amp; compare</span>
-                    <span>Explain your results</span>
+                    <span>Local takeaways</span>
                     <span>Export a report</span>
                 </p>
                 <p class="premium-banner-secondary">

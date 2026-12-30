@@ -66,7 +66,7 @@
       <div class="info-box-blue">
         <h2>How to Use the Site</h2>
         <p><strong>Start free:</strong> Choose the question closest to your situation, enter your numbers, and read the result summary before exploring the detailed tables.</p>
-        <p><strong>Go deeper when it helps:</strong> Calculator Premium adds saved scenarios, comparisons, exports, extended projections, and plain-English explanations on supported tools. Journey is a separate guided retirement-planning product.</p>
+        <p><strong>Go deeper when it helps:</strong> Calculator Premium adds saved scenarios, comparisons, exports, and extended projections on supported tools. Personalized AI explanations are unavailable. Journey is a separate guided retirement-planning product.</p>
         <p><strong>Check the limits:</strong> A result is only as useful as its inputs and assumptions. Change the assumptions, compare another scenario, and treat the output as an estimate—not a promise.</p>
       </div>
 
