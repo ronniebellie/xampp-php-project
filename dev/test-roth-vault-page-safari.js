@@ -201,8 +201,10 @@ function assertNoVaultLeak(requests, secrets) {
     adminSql('CREATE DATABASE `' + dbName + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     adminSql("CREATE USER '" + dbUser + "'@'127.0.0.1' IDENTIFIED BY '" + dbPass + "'");
     adminSql("CREATE USER '" + dbUser + "'@'localhost' IDENTIFIED BY '" + dbPass + "'");
+    adminSql("CREATE USER '" + dbUser + "'@'%' IDENTIFIED BY '" + dbPass + "'");
     adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'127.0.0.1'");
     adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'localhost'");
+    adminSql("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `" + dbName + "`.* TO '" + dbUser + "'@'%'");
     fs.writeFileSync(configPath, "<?php\nreturn ['db' => ['host' => '127.0.0.1', 'name' => '" + dbName + "', 'user' => '" + dbUser + "', 'pass' => '" + dbPass + "']];\n", { mode: 0o600 });
     const mysqlBin = process.env.MYSQL_BIN || 'mysql';
     const mysqlEnv = Object.assign({}, process.env, { MYSQL_PWD: dbPass });
@@ -409,6 +411,7 @@ function assertNoVaultLeak(requests, secrets) {
     try { adminSql('DROP DATABASE IF EXISTS `' + dbName + '`'); } catch (_) {}
     try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'127.0.0.1'"); } catch (_) {}
     try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'localhost'"); } catch (_) {}
+    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'%'"); } catch (_) {}
     fs.rmSync(work, { recursive: true, force: true });
   }
 })().catch((err) => {

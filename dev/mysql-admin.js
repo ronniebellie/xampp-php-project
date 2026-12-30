@@ -6,6 +6,21 @@
  */
 const { execFileSync } = require('child_process');
 
+const DISPOSABLE_HOSTS = ['127.0.0.1', 'localhost', '%'];
+
+function createDisposableUser(user, pass, database, grants) {
+  for (const host of DISPOSABLE_HOSTS) {
+    adminSql("CREATE USER '" + user + "'@'" + host + "' IDENTIFIED BY '" + pass + "'");
+    adminSql('GRANT ' + grants + ' ON `' + database + "`.* TO '" + user + "'@'" + host + "'");
+  }
+}
+
+function dropDisposableUser(user) {
+  for (const host of DISPOSABLE_HOSTS) {
+    adminSql("DROP USER IF EXISTS '" + user + "'@'" + host + "'");
+  }
+}
+
 function adminSql(sql) {
   if (process.env.RB_MYSQL_ADMIN) {
     execFileSync(process.env.RB_MYSQL_ADMIN, ['-e', sql], { stdio: 'pipe', shell: true });
@@ -32,4 +47,4 @@ function adminSql(sql) {
   throw lastError || new Error('MySQL administrator command failed');
 }
 
-module.exports = { adminSql };
+module.exports = { adminSql, createDisposableUser, dropDisposableUser };

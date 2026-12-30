@@ -110,8 +110,8 @@ function rb_m1_open_disposable_database(): array
     $cleanup = static function () use (&$createdDatabase, &$createdUser, $name, $user, $rateDir): void {
         if ($createdUser) {
             try {
-                rb_m1_admin_sql("DROP USER IF EXISTS '" . $user . "'@'127.0.0.1'");
-                rb_m1_admin_sql("DROP USER IF EXISTS '" . $user . "'@'localhost'");
+                require_once __DIR__ . '/mysql_admin.php';
+                rb_test_mysql_drop_disposable_user($user);
             } catch (Throwable $e) {
                 fwrite(STDERR, "M1 cleanup could not drop the disposable test user.\n");
             }
@@ -131,9 +131,9 @@ function rb_m1_open_disposable_database(): array
 
     rb_m1_admin_sql('CREATE DATABASE `' . $name . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $createdDatabase = true;
-    rb_m1_admin_sql("CREATE USER '" . $user . "'@'127.0.0.1' IDENTIFIED BY '" . $pass . "'");
+    require_once __DIR__ . '/mysql_admin.php';
+    rb_test_mysql_create_disposable_user($user, $pass, $name, 'SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER');
     $createdUser = true;
-    rb_m1_admin_sql("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER ON `" . $name . "`.* TO '" . $user . "'@'127.0.0.1'");
 
     putenv('RB_AUTH_RATE_DIR=' . $rateDir);
     $_ENV['RB_AUTH_RATE_DIR'] = $rateDir;

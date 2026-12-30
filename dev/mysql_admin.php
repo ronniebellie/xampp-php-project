@@ -50,6 +50,27 @@ function rb_test_mysql_admin_sql(string $sql): void
     throw new RuntimeException('MySQL administrator command failed.');
 }
 
+function rb_test_mysql_disposable_hosts(): array
+{
+    // GitHub Actions MySQL runs in Docker, so runner TCP connections are not seen as 127.0.0.1.
+    return ['127.0.0.1', 'localhost', '%'];
+}
+
+function rb_test_mysql_create_disposable_user(string $user, string $pass, string $database, string $grants): void
+{
+    foreach (rb_test_mysql_disposable_hosts() as $host) {
+        rb_test_mysql_admin_sql("CREATE USER '" . $user . "'@'" . $host . "' IDENTIFIED BY '" . $pass . "'");
+        rb_test_mysql_admin_sql('GRANT ' . $grants . ' ON `' . $database . "`.* TO '" . $user . "'@'" . $host . "'");
+    }
+}
+
+function rb_test_mysql_drop_disposable_user(string $user): void
+{
+    foreach (rb_test_mysql_disposable_hosts() as $host) {
+        rb_test_mysql_admin_sql("DROP USER IF EXISTS '" . $user . "'@'" . $host . "'");
+    }
+}
+
 function rb_test_mysql_admin_query(string $sql): array
 {
     $custom = getenv('RB_MYSQL_ADMIN');
