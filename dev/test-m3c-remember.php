@@ -38,6 +38,16 @@ function m3cRemember(bool $ok, string $message): void
     }
 }
 
+function m3cRememberForceRevokeFailure(array $fixture, bool $fail): void
+{
+    if ($fail) {
+        rb_m1_admin_sql('DELETE FROM `' . $fixture['name'] . '`.consumer_remember_tokens WHERE revoked_at IS NOT NULL');
+        rb_m1_admin_sql('ALTER TABLE `' . $fixture['name'] . '`.consumer_remember_tokens ADD CONSTRAINT rb_m3c_no_revoke CHECK (revoked_at IS NULL)');
+        return;
+    }
+    rb_m1_admin_sql('ALTER TABLE `' . $fixture['name'] . '`.consumer_remember_tokens DROP CONSTRAINT rb_m3c_no_revoke');
+}
+
 $sessionBootstrap = file_get_contents($root . '/includes/session_bootstrap.php');
 m3cRemember(is_string($sessionBootstrap) && !str_contains($sessionBootstrap, "ini_set('session.gc_maxlifetime'"), 'remembered login no longer extends PHP gc_maxlifetime');
 m3cRemember(is_string($sessionBootstrap) && str_contains($sessionBootstrap, "'lifetime' => 0"), 'PHP session cookie stays a browser-session cookie');
@@ -175,7 +185,7 @@ try {
 
     rb_auth_login_user($user, true);
     $deviceC = (string) ($_COOKIE['rb_remember'] ?? '');
-    rb_m1_admin_sql('REVOKE UPDATE ON `' . $fixture['name'] . '`.* FROM `' . $fixture['user'] . '`@`127.0.0.1`');
+    m3cRememberForceRevokeFailure($fixture, true);
     $conn->close();
     $conn = new mysqli($fixture['host'], $fixture['user'], $fixture['pass'], $fixture['name']);
     $conn->set_charset('utf8mb4');
@@ -190,7 +200,7 @@ try {
     $_COOKIE['rb_remember'] = $deviceC;
     rb_remember_restore($conn);
     m3cRemember(!empty($_SESSION['user_id']) && (int) $_SESSION['user_id'] === $userId, 'copied cookie may remain valid when device revocation failed');
-    rb_m1_admin_sql('GRANT UPDATE ON `' . $fixture['name'] . '`.* TO `' . $fixture['user'] . '`@`127.0.0.1`');
+    m3cRememberForceRevokeFailure($fixture, false);
     $conn->close();
     $conn = new mysqli($fixture['host'], $fixture['user'], $fixture['pass'], $fixture['name']);
     $conn->set_charset('utf8mb4');
@@ -308,7 +318,7 @@ try {
     $login($failCookie);
     $failCopy = tempnam(sys_get_temp_dir(), 'rmfc');
     copy($failCookie, $failCopy);
-    rb_m1_admin_sql('REVOKE UPDATE ON `' . $fixture['name'] . '`.* FROM `' . $fixture['user'] . '`@`127.0.0.1`');
+    m3cRememberForceRevokeFailure($fixture, true);
     $failAccount = $req($base . '/account.php', ['cookie' => $failCookie]);
     $failLogout = $req($base . '/auth/logout.php', [
         'cookie' => $failCookie,
@@ -320,7 +330,7 @@ try {
     m3cRemember(str_contains($warn['body'], $honest), 'logout failure message does not claim remembered logins were revoked');
     m3cRemember(!str_contains(strtolower($warn['body']), 'remembered logins were revoked successfully'), 'logout failure message does not claim successful revocation');
     m3cRemember($loggedIn($failCopy), 'copied cookie may remain valid after a failed device revoke');
-    rb_m1_admin_sql('GRANT UPDATE ON `' . $fixture['name'] . '`.* TO `' . $fixture['user'] . '`@`127.0.0.1`');
+    m3cRememberForceRevokeFailure($fixture, false);
 
     proc_terminate($process);
     proc_close($process);
