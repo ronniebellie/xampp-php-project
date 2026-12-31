@@ -23,9 +23,10 @@ function m1guard(bool $ok, string $message): void
 
 function m1guard_databases(): array
 {
-    $output = [];
-    exec('sudo mysql --protocol=socket --batch --skip-column-names -e ' . escapeshellarg('SHOW DATABASES'), $output, $code);
-    if ($code !== 0) {
+    require_once __DIR__ . '/mysql_admin.php';
+    try {
+        $output = rb_test_mysql_admin_query('SHOW DATABASES');
+    } catch (Throwable $e) {
         throw new RuntimeException('Could not list local databases for the guard check.');
     }
     sort($output);

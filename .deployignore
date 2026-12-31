@@ -24,6 +24,14 @@ sql/
 /composer.json
 /composer.lock
 
+# Node, lockfiles, and CI metadata must never ship in a public release.
+/package.json
+/package-lock.json
+/node_modules/
+node_modules/
+/.github/
+.github/
+
 # Documentation, database source, backups, and editor artifacts anywhere.
 *.md
 *.sql

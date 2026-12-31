@@ -149,10 +149,11 @@ expect('canceled expired denied', $canceled['accessAllowed'] === false);
 $canceledStill = journey_evaluate_subscription_entitlement([
     'status' => 'canceled',
     'current_period_end' => $future,
+    'ended_at' => $now,
 ], $now);
 expect(
-    'canceled with future period end grace',
-    $canceledStill['accessAllowed'] === true && $canceledStill['entitlementStatus'] === 'canceled_grace'
+    'immediate cancel with future period end denied',
+    $canceledStill['accessAllowed'] === false && $canceledStill['entitlementStatus'] === 'canceled'
 );
 
 expect(

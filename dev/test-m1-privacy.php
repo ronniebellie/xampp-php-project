@@ -163,9 +163,11 @@ preg_match('/token=([^\\s]+)/', (string) ($advisorPayload['body'] ?? ''), $advis
 $consumerToken = isset($consumerMatch[1]) ? rawurldecode($consumerMatch[1]) : '';
 $advisorToken = isset($advisorMatch[1]) ? rawurldecode($advisorMatch[1]) : '';
 m1check($consumerToken !== '' && $advisorToken !== '', 'reset messages contain a token for the subscriber');
-m1check(str_contains((string) ($consumerPayload['body'] ?? ''), 'https://ronbelisle.example.invalid/auth/reset-password.php?token='), 'consumer reset link uses the configured origin');
+m1check(str_contains((string) ($consumerPayload['body'] ?? ''), 'https://ronbelisle.example.invalid/auth/reset-password.php#token='), 'consumer reset link uses the configured origin');
+m1check(!str_contains((string) ($consumerPayload['body'] ?? ''), 'reset-password.php?token='), 'consumer reset link does not put the token in the query string');
 m1check(!str_contains((string) ($consumerPayload['body'] ?? ''), 'evil.example.invalid') && !str_contains((string) ($consumerPayload['body'] ?? ''), 'forwarded.example.invalid'), 'consumer reset link ignores Host and forwarded-host');
-m1check(str_contains((string) ($advisorPayload['body'] ?? ''), 'https://calcforadvisors.example.invalid/set-password.php?token='), 'advisor reset link uses the configured origin');
+m1check(str_contains((string) ($advisorPayload['body'] ?? ''), 'https://calcforadvisors.example.invalid/set-password.php#token='), 'advisor reset link uses the configured origin');
+m1check(!str_contains((string) ($advisorPayload['body'] ?? ''), 'set-password.php?token='), 'advisor reset link does not put the token in the query string');
 m1check(!str_contains((string) ($advisorPayload['body'] ?? ''), 'evil.example.invalid') && !str_contains((string) ($advisorPayload['body'] ?? ''), 'forwarded.example.invalid'), 'advisor reset link ignores Host and forwarded-host');
 
 $missingOriginConfig = sys_get_temp_dir() . '/rb-m1-missing-origin-' . bin2hex(random_bytes(6)) . '.php';

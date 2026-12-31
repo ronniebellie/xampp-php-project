@@ -43,6 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'chang
             if ($upd->execute() && $upd->affected_rows === 1) {
                 require_once __DIR__ . '/includes/session_version.php';
                 rb_auth_bind_consumer_session_version($conn, $user_id);
+                if (!empty($_SESSION['remember_me'])) {
+                    require_once __DIR__ . '/includes/remember_me.php';
+                    rb_remember_issue($conn, $user_id);
+                }
                 $password_message = 'Your password has been updated. Other signed-in sessions were ended.';
             } else {
                 $password_error = 'Could not update password. Please try again.';

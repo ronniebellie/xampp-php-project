@@ -111,8 +111,12 @@ function has_journey_premium_access(mysqli $conn, int $userId, ?int $nowTs = nul
 function journey_stored_entitlement_status(array $row, ?int $nowTs = null): string
 {
     $now = $nowTs ?? time();
+    $stripeStatus = strtolower(trim((string) ($row['stripe_status'] ?? '')));
+    if ($stripeStatus === 'canceled') {
+        return 'canceled';
+    }
     $entitlement = strtolower(trim((string) ($row['entitlement_status'] ?? '')));
-    if ($entitlement === '') $entitlement = journey_normalize_entitlement_status((string)($row['stripe_status'] ?? ''), !empty($row['cancel_at_period_end']), journey_parse_time_value($row['current_period_end'] ?? null), $now);
+    if ($entitlement === '') $entitlement = journey_normalize_entitlement_status($stripeStatus, !empty($row['cancel_at_period_end']), journey_parse_time_value($row['current_period_end'] ?? null), $now);
     if (in_array($entitlement, ['active', 'trialing', 'canceled_grace'], true)) {
         $periodEnd = journey_parse_time_value($row['current_period_end'] ?? null);
         $trialEnd = journey_parse_time_value($row['trial_end'] ?? null);
