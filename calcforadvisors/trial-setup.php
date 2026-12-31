@@ -21,10 +21,23 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['token']) && i
         http_response_code(403);
         exit('The form expired. Please reload the page and try again.');
     }
+    require_once CALCFORADVISORS_INCLUDES . '/bridge_security.php';
+    require_once CALCFORADVISORS_INCLUDES . '/auth_origin.php';
+    $requestOrigin = rb_bridge_request_origin();
+    $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $originHost = $requestOrigin !== '' ? strtolower((string) (parse_url($requestOrigin, PHP_URL_HOST) ?? '')) : '';
+    $sameHost = $originHost !== '' && $requestHost !== '' && ($originHost === $requestHost || str_starts_with($requestHost, $originHost . ':'));
+    if ($requestOrigin === '' || (!$sameHost && !rb_bridge_handoff_origin_allowed($requestOrigin))) {
+        http_response_code(403);
+        exit('Invalid trial handoff.');
+    }
     $trialToken = trim($_POST['token']);
 } elseif (isset($_GET['token']) && is_string($_GET['token'])) {
-    // Legacy query links remain valid for their short TTL. The first request can
-    // still be logged; new links never put the token in the query string.
+    // Legacy query links remain valid for their short TTL until the cutoff.
+    if (!rb_legacy_query_token_allowed()) {
+        header('Location: trial-setup.php');
+        exit;
+    }
     $trialToken = trim($_GET['token']);
 }
 

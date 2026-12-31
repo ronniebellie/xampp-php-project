@@ -38,7 +38,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('Invalid bridge handoff.');
     }
 } elseif (isset($_GET['token']) && is_string($_GET['token'])) {
-    // Legacy query links remain redeemable for their one-hour TTL.
+    // Legacy query links remain redeemable for their one-hour TTL until the cutoff.
+    if (!rb_legacy_query_token_allowed()) {
+        header('Location: https://calcforadvisors.ronbelisle.com/login.php?msg=bridge_missing');
+        exit;
+    }
     $token = trim($_GET['token']);
 }
 $redirect = $_POST['redirect'] ?? $_GET['redirect'] ?? '/rmd-impact/';
@@ -90,6 +94,24 @@ if (!$stmt->fetch() || $status !== 'active' || (int) $sessionVersion !== $parsed
     exit;
 }
 $stmt->close();
+
+$tokenHash = hash('sha256', $token);
+$redeem = $conn->prepare('INSERT INTO bridge_token_redemptions (token_hash, redeemed_at, expires_at) VALUES (?, UTC_TIMESTAMP(), FROM_UNIXTIME(?))');
+if (!$redeem) {
+    header('Location: https://calcforadvisors.ronbelisle.com/account.php?msg=bridge_invalid');
+    exit;
+}
+$redeem->bind_param('si', $tokenHash, $expiry);
+try {
+    $redeemed = $redeem->execute();
+} catch (Throwable $e) {
+    $redeemed = false;
+}
+$redeem->close();
+if (!$redeemed) {
+    header('Location: https://calcforadvisors.ronbelisle.com/account.php?msg=bridge_invalid');
+    exit;
+}
 
 rb_bridge_authenticate((int) $id, $plan);
 require_once __DIR__ . '/includes/session_version.php';

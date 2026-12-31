@@ -9,6 +9,7 @@ $root = dirname(__DIR__);
 require_once $root . '/dev/m1_test_guard.php';
 rb_m1_guard_before_sql();
 $fixture = rb_m1_open_disposable_database();
+fwrite(STDOUT, 'M3c Journey cancel disposable database: ' . $fixture['name'] . "\n");
 putenv('RB_JOURNEY_STRIPE_MONTHLY_PRICE_ID=price_journey_monthly_test');
 require_once $root . '/includes/journey_entitlement.php';
 require_once $root . '/includes/journey_checkout.php';

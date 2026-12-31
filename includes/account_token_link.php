@@ -10,6 +10,28 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/config_bootstrap.php';
+
+function rb_legacy_query_token_allowed(?int $now = null): bool
+{
+    $cfg = function_exists('rb_config') ? rb_config() : [];
+    $auth = is_array($cfg['auth'] ?? null) ? $cfg['auth'] : [];
+    $raw = $auth['legacy_query_token_until'] ?? (function_exists('rb_env') ? rb_env('RB_LEGACY_QUERY_TOKEN_UNTIL') : null);
+    if ($raw === null || $raw === '') {
+        // Fail closed: query-token links are accepted only during a configured window.
+        return false;
+    }
+    if (is_int($raw) || (is_string($raw) && ctype_digit($raw))) {
+        $cutoff = (int) $raw;
+    } elseif (is_string($raw)) {
+        $parsed = strtotime($raw);
+        $cutoff = $parsed === false ? 0 : $parsed;
+    } else {
+        return false;
+    }
+    return ($now ?? time()) < $cutoff;
+}
+
 function rb_account_token_privacy_headers(): void
 {
     header('Cache-Control: no-store');
@@ -88,6 +110,10 @@ function rb_account_token_consume_request(string $purpose, callable $csrfValidat
     }
 
     if ($method === 'GET' && isset($_GET['token']) && is_string($_GET['token']) && $_GET['token'] !== '') {
+        if (!rb_legacy_query_token_allowed()) {
+            header('Location: ' . $cleanPath);
+            exit;
+        }
         rb_account_token_store($purpose, trim($_GET['token']));
         header('Location: ' . $cleanPath);
         exit;

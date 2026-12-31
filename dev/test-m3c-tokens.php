@@ -53,7 +53,32 @@ m3cToken(is_string($bridgeIssuer) && str_contains($bridgeIssuer, 'rb_consumer_si
 $journeyCheckout = file_get_contents($root . '/premium/journey-checkout.php');
 m3cToken(is_string($journeyCheckout) && str_contains($journeyCheckout, 'rb_consumer_site_origin()') && str_contains($journeyCheckout, 'site origin unavailable'), 'Journey checkout catches an invalid consumer origin');
 $logoutSource = file_get_contents($root . '/auth/logout.php');
-m3cToken(is_string($logoutSource) && str_contains($logoutSource, 'rb_auth_bump_session_version') && str_contains($logoutSource, 'Logout could not revoke remembered sessions'), 'logout logs a failed session-version bump and still destroys the session');
+m3cToken(is_string($logoutSource) && str_contains($logoutSource, 'rb_remember_revoke_current') && str_contains($logoutSource, 'rb_session_destroy();'), 'ordinary logout revokes only the current device record and still destroys the session');
+m3cToken(is_string($logoutSource) && !str_contains($logoutSource, 'rb_auth_bump_session_version'), 'ordinary logout does not bump the global session version');
+$logoutAllSource = file_get_contents($root . '/auth/logout-all.php');
+m3cToken(is_string($logoutAllSource) && str_contains($logoutAllSource, 'rb_remember_revoke_all') && str_contains($logoutAllSource, 'rb_auth_bump_session_version'), 'sign out everywhere revokes every remembered login and bumps the session version');
+m3cToken(rb_legacy_query_token_allowed() === false, 'query-token acceptance fails closed when the cutoff is unset');
+
+function m3cCutoffProbe(string $root, string $until, int $now): bool
+{
+    $configFile = tempnam(sys_get_temp_dir(), 'rb-m3c-cutoff-');
+    file_put_contents($configFile, "<?php\nreturn " . var_export([
+        'auth' => ['legacy_query_token_until' => $until],
+    ], true) . ";\n");
+    $code = 'putenv(' . var_export('RB_CONFIG_FILE=' . $configFile, true) . ');'
+        . ' require ' . var_export($root . '/includes/account_token_link.php', true) . ';'
+        . ' echo rb_legacy_query_token_allowed(' . $now . ') ? "1" : "0";';
+    $output = [];
+    $status = 0;
+    exec(PHP_BINARY . ' -r ' . escapeshellarg($code), $output, $status);
+    unlink($configFile);
+    return $status === 0 && ($output[0] ?? '') === '1';
+}
+
+$cutoffNow = 1_800_000_000;
+m3cToken(m3cCutoffProbe($root, (string) ($cutoffNow + 3600), $cutoffNow), 'query tokens are accepted before the cutoff');
+m3cToken(!m3cCutoffProbe($root, (string) $cutoffNow, $cutoffNow), 'query tokens are refused at the cutoff');
+m3cToken(!m3cCutoffProbe($root, (string) ($cutoffNow - 1), $cutoffNow), 'query tokens are refused after the cutoff');
 $bridgeSource = file_get_contents($root . '/calcforadvisors-bridge.php');
 m3cToken(is_string($bridgeSource) && str_contains($bridgeSource, 'rb_bridge_request_origin()'), 'bridge handoff requires Origin or Referer');
 m3cToken(is_string($register) && !str_contains($register, 'trial-setup.php?token='), 'trial registration does not redirect with a query token');

@@ -51,6 +51,8 @@ if ($needsExchange) {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if (rb_password_token_redeem($conn, 'users', (int) $accountId, $oldHash, $hash)) {
                     require_once __DIR__ . '/../includes/session_version.php';
+                    require_once __DIR__ . '/../includes/remember_me.php';
+                    rb_remember_revoke_all($conn, (int) $accountId);
                     rb_account_token_clear('consumer-reset');
                     rb_auth_clear_consumer_session();
                     rb_csrf_rotate();

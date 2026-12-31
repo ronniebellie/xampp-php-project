@@ -42,9 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'chang
             $upd->bind_param('si', $newHash, $user_id);
             if ($upd->execute() && $upd->affected_rows === 1) {
                 require_once __DIR__ . '/includes/session_version.php';
+                require_once __DIR__ . '/includes/remember_me.php';
+                rb_remember_revoke_all($conn, $user_id);
                 rb_auth_bind_consumer_session_version($conn, $user_id);
                 if (!empty($_SESSION['remember_me'])) {
-                    require_once __DIR__ . '/includes/remember_me.php';
                     rb_remember_issue($conn, $user_id);
                 }
                 $password_message = 'Your password has been updated. Other signed-in sessions were ended.';
@@ -457,6 +458,10 @@ $userName = isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User';
                 <form method="POST" action="auth/logout.php" style="display:inline;">
                     <?php echo rb_csrf_field(); ?>
                     <button type="submit" class="btn btn-secondary" style="margin-left: 10px;">Log Out</button>
+                </form>
+                <form method="POST" action="auth/logout-all.php" style="display:inline;">
+                    <?php echo rb_csrf_field(); ?>
+                    <button type="submit" class="btn btn-secondary" style="margin-left: 10px;">Sign out everywhere</button>
                 </form>
             </div>
         </div>

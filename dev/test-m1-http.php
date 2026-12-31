@@ -16,6 +16,7 @@ function m1http(bool $ok, string $message): void
 }
 
 $fixture = rb_m1_open_disposable_database();
+fwrite(STDOUT, 'M1 HTTP disposable database: ' . $fixture['name'] . "\n");
 $host = $fixture['host'];
 $name = $fixture['name'];
 $user = $fixture['user'];
@@ -77,6 +78,11 @@ foreach ([
         scenario_data TEXT NULL,
         created_at DATETIME NULL,
         updated_at DATETIME NULL
+    )",
+    "CREATE TABLE bridge_token_redemptions (
+        token_hash CHAR(64) NOT NULL PRIMARY KEY,
+        redeemed_at DATETIME NOT NULL,
+        expires_at DATETIME NOT NULL
     )",
 ] as $sql) {
     m1http($db->query($sql) === true, 'HTTP test schema: ' . substr($sql, 0, 40));
