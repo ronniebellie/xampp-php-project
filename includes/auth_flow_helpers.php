@@ -219,6 +219,12 @@ if (!function_exists('rb_auth_login_user')) {
         rb_session_regenerate_for_auth();
         rb_csrf_rotate();
         rb_session_set_remember($remember);
+        require_once __DIR__ . '/remember_me.php';
+        if ($remember) {
+            rb_remember_issue($conn, (int) $user['id']);
+        } else {
+            rb_remember_clear_cookie();
+        }
     }
 }
 

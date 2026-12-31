@@ -1,0 +1,14 @@
+{
+  "name": "ronbelisle-site",
+  "private": true,
+  "description": "Development test tooling for the ronbelisle.com PHP applications.",
+  "scripts": {
+    "setup:playwright": "playwright install --with-deps chromium",
+    "test:node": "node scripts/run-node-tests.js",
+    "test:vault": "node dev/test-roth-vault-browser.js && node dev/test-roth-vault-idle.js && node dev/test-roth-vault-page.js",
+    "test:tax-independent": "node dev/test-independent-federal-tax-2026.js && node dev/verify-roth-tax-2026.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}

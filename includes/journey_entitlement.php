@@ -163,11 +163,8 @@ function journey_normalize_entitlement_status(
         return 'paused';
     }
     if ($status === 'canceled') {
-        if ($currentPeriodEndTs !== null && $currentPeriodEndTs > $now) {
-            // Stripe may still report canceled while period access remains in some edge cases;
-            // prefer period end when provided.
-            return 'canceled_grace';
-        }
+        // Immediate cancellation ends access now. Stripe keeps status active or
+        // trialing, with cancel_at_period_end, until a scheduled period actually ends.
         return 'canceled';
     }
 

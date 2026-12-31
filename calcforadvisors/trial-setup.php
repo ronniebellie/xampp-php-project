@@ -10,13 +10,41 @@ require_once __DIR__ . '/auth_helpers.php';
 require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
 
 require_once CALCFORADVISORS_INCLUDES . '/stripe_config.php';
+require_once CALCFORADVISORS_INCLUDES . '/account_token_link.php';
+require_once __DIR__ . '/includes/csrf.php';
 
-// One-time token login (Safari Private mode: cookies may be blocked on redirect)
-$token = trim($_GET['token'] ?? '');
-if (!empty($token)) {
+rb_account_token_privacy_headers();
+
+$trialToken = '';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['token']) && is_string($_POST['token'])) {
+    if (!calcforadvisors_csrf_validate(isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null)) {
+        http_response_code(403);
+        exit('The form expired. Please reload the page and try again.');
+    }
+    require_once CALCFORADVISORS_INCLUDES . '/bridge_security.php';
+    require_once CALCFORADVISORS_INCLUDES . '/auth_origin.php';
+    $requestOrigin = rb_bridge_request_origin();
+    $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $originHost = $requestOrigin !== '' ? strtolower((string) (parse_url($requestOrigin, PHP_URL_HOST) ?? '')) : '';
+    $sameHost = $originHost !== '' && $requestHost !== '' && ($originHost === $requestHost || str_starts_with($requestHost, $originHost . ':'));
+    if ($requestOrigin === '' || (!$sameHost && !rb_bridge_handoff_origin_allowed($requestOrigin))) {
+        http_response_code(403);
+        exit('Invalid trial handoff.');
+    }
+    $trialToken = trim($_POST['token']);
+} elseif (isset($_GET['token']) && is_string($_GET['token'])) {
+    // Legacy query links remain valid for their short TTL until the cutoff.
+    if (!rb_legacy_query_token_allowed()) {
+        header('Location: trial-setup.php');
+        exit;
+    }
+    $trialToken = trim($_GET['token']);
+}
+
+if ($trialToken !== '') {
     $stmt = $conn->prepare('SELECT id, email, plan, status FROM calcforadvisors_subscribers WHERE trial_login_token = ? AND trial_login_token_expires > NOW() AND status = ?');
     $status = 'active';
-    $stmt->bind_param('ss', $token, $status);
+    $stmt->bind_param('ss', $trialToken, $status);
     $stmt->execute();
     $res = $stmt->get_result();
     if ($res && $res->num_rows === 1) {
@@ -27,10 +55,12 @@ if (!empty($token)) {
         $clear->execute();
         $clear->close();
         calcforadvisors_authenticate_subscriber($row);
-        // Don't redirect - render page in same request (Safari Private may block cookie on redirect)
-    } else {
-        $stmt->close();
+        header('Location: trial-setup.php?msg=welcome');
+        exit;
     }
+    $stmt->close();
+    header('Location: trial-setup.php');
+    exit;
 }
 if (empty($_SESSION['calcforadvisors_subscriber_id'])) {
     calcforadvisors_require_login();

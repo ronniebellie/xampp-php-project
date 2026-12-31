@@ -10,6 +10,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/stripe_config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/auth_flow_helpers.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/csrf.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/journey_checkout.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/auth_origin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/vendor/autoload.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -62,7 +63,13 @@ if (has_journey_premium_access($conn, $userId)) {
     exit;
 }
 
-$baseUrl = 'https://ronbelisle.com';
+try {
+    $baseUrl = rb_consumer_site_origin();
+} catch (Throwable $e) {
+    error_log('journey-checkout: site origin unavailable');
+    header('Location: /premium/journey.php?error=stripe&plan=' . rawurlencode($plan));
+    exit;
+}
 
 $successUrl = $baseUrl . '/premium/journey-success.php?session_id={CHECKOUT_SESSION_ID}';
 $cancelUrl = $baseUrl . '/premium/journey.php?canceled=1&plan=' . rawurlencode($plan);
