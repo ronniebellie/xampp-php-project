@@ -88,7 +88,7 @@ function rb_account_token_consume_request(string $purpose, callable $csrfValidat
     }
 
     if ($method === 'GET' && isset($_GET['token']) && is_string($_GET['token']) && $_GET['token'] !== '') {
-        rb_account_token_store($purpose, $_GET['token']);
+        rb_account_token_store($purpose, trim($_GET['token']));
         header('Location: ' . $cleanPath);
         exit;
     }

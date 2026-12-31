@@ -6,6 +6,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/dev/m1_test_guard.php';
+rb_m1_guard_before_sql();
+$fixture = rb_m1_open_disposable_database();
 putenv('RB_JOURNEY_STRIPE_MONTHLY_PRICE_ID=price_journey_monthly_test');
 require_once $root . '/includes/journey_entitlement.php';
 require_once $root . '/includes/journey_checkout.php';
@@ -101,9 +104,23 @@ m3cCancel(
 
 $dbRan = false;
 try {
-    require_once $root . '/includes/db_config.php';
-    if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
-        $dbRan = true;
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $conn = @new mysqli($fixture['host'], $fixture['user'], $fixture['pass'], $fixture['name']);
+    if ($conn->connect_error) {
+        throw new RuntimeException('Disposable Journey cancel database connection failed.');
+    }
+    $conn->set_charset('utf8mb4');
+    $migration = file_get_contents($root . '/sql/migrations/20260725_001_journey_premium_m1_up.sql');
+    if (!is_string($migration) || $conn->multi_query($migration) !== true) {
+        throw new RuntimeException('Could not apply Journey entitlement schema.');
+    }
+    do {
+        if ($result = $conn->store_result()) {
+            $result->free();
+        }
+    } while ($conn->more_results() && $conn->next_result());
+    $dbRan = true;
+    {
         $uid = 940001;
         $subId = 'sub_m3c_cancel_' . bin2hex(random_bytes(3));
         $conn->query("DELETE FROM user_product_subscriptions WHERE user_id = {$uid} OR stripe_subscription_id LIKE 'sub_m3c_cancel_%'");
@@ -151,14 +168,14 @@ try {
         $conn->query("DELETE FROM user_product_subscriptions WHERE user_id = {$uid} OR stripe_subscription_id LIKE 'sub_m3c_cancel_%'");
     }
 } catch (Throwable $e) {
-    fwrite(STDERR, 'NOTE: Journey cancel DB tests skipped/failed: ' . $e->getMessage() . "\n");
-    if ($dbRan) {
-        throw $e;
-    }
+    fwrite(STDERR, 'M3c Journey cancel DB tests failed: ' . $e->getMessage() . "\n");
+    exit(1);
 }
 
 if (!$dbRan) {
-    fwrite(STDERR, "NOTE: Journey cancel DB tests skipped (no local mysqli connection).\n");
+    fwrite(STDERR, "M3c Journey cancel DB tests did not run.\n");
+    exit(1);
 }
 
+$fixture['cleanup']();
 echo "M3c Journey cancel tests passed ({$checks} checks).\n";

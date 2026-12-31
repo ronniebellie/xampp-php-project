@@ -230,7 +230,7 @@ m1http($currentBridge['status'] === 200 && str_contains($currentBridge['body'], 
 m1http(preg_match('/name="token" value="([^"]+)"/', $currentBridge['body'], $bridgeMatch) === 1, 'bridge handoff posts the token');
 $preChangeToken = html_entity_decode($bridgeMatch[1], ENT_QUOTES, 'UTF-8');
 $bridgeCookie = tempnam(sys_get_temp_dir(), 'br');
-$bridgeRedeem = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $bridgeCookie, 'post' => http_build_query(['token' => $preChangeToken, 'redirect' => '/rmd-impact/'])]);
+$bridgeRedeem = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $bridgeCookie, 'post' => http_build_query(['token' => $preChangeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1'])]);
 m1http($bridgeRedeem['status'] === 302 && str_contains($bridgeRedeem['location'], '/rmd-impact/') && !str_contains($bridgeRedeem['location'], 'token='), 'current bridge token is redeemed');
 $currentApi = m1req($base . '/api/load_scenarios.php?calculator_type=ss-gap', ['cookie' => $bridgeCookie]);
 $currentApiJson = json_decode($currentApi['body'], true);
@@ -253,7 +253,7 @@ $staleAccount = m1req($base . '/calcforadvisors/account.php', ['cookie' => $advi
 m1http($staleAccount['status'] === 302 && str_contains($staleAccount['location'], 'login.php'), 'stale advisor session is rejected on the account page');
 
 $replayCookie = tempnam(sys_get_temp_dir(), 'rp');
-$replay = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $replayCookie, 'post' => http_build_query(['token' => $issuedBeforeChangeToken, 'redirect' => '/rmd-impact/'])]);
+$replay = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $replayCookie, 'post' => http_build_query(['token' => $issuedBeforeChangeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1'])]);
 m1http($replay['status'] === 302 && str_contains($replay['location'], 'bridge_invalid') && !str_contains($replay['location'], 'token='), 'bridge token issued before a password change is rejected afterward');
 $replayApi = m1req($base . '/api/load_scenarios.php?calculator_type=ss-gap', ['cookie' => $replayCookie]);
 m1http(str_contains($replayApi['body'], 'Not logged in'), 'rejected bridge redemption does not create a calculator session');

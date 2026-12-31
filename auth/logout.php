@@ -2,6 +2,8 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_bootstrap.php';
 rb_session_start();
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/auth_flow_helpers.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/db_config.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_version.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     header('Allow: POST');
@@ -18,6 +20,9 @@ if (!empty($_POST['return'])) {
     $redirect = rb_auth_safe_redirect_target((string) $_POST['return']);
 }
 
+if (!empty($_SESSION['user_id']) && isset($conn) && $conn instanceof mysqli) {
+    rb_auth_bump_session_version($conn, 'users', (int) $_SESSION['user_id']);
+}
 rb_session_destroy();
 
 if ($redirect !== '' && $redirect[0] === '/' && strpos($redirect, '//') !== 0) {

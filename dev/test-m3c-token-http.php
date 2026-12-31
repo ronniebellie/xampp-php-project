@@ -204,6 +204,20 @@ m3cReq($base . '/auth/reset-password.php', [
 $expForm = m3cReq($base . '/auth/reset-password.php', ['cookie' => $expCookie]);
 m3cHttp(!str_contains($expForm['body'], 'name="password"'), 'expired token is rejected after fragment POST');
 
+require_once $root . '/includes/bridge_security.php';
+$bridgeToken = rb_bridge_token_create(1, time() + 3600, 1, 'm3c-http-advisor-secret-not-for-production');
+$bareBridge = m3cReq($base . '/calcforadvisors-bridge.php', [
+    'cookie' => tempnam(sys_get_temp_dir(), 'bb'),
+    'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/']),
+]);
+m3cHttp($bareBridge['status'] === 403, 'bridge POST without handoff or CSRF is rejected');
+$handoffBridge = m3cReq($base . '/calcforadvisors-bridge.php', [
+    'cookie' => tempnam(sys_get_temp_dir(), 'bh'),
+    'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1']),
+]);
+m3cHttp($handoffBridge['status'] === 302 && !str_contains($handoffBridge['location'], 'token='), 'bridge handoff redirect Location has no token');
+m3cHttp(stripos($handoffBridge['header'], 'Cache-Control: no-store') !== false, 'bridge handoff response is no-store');
+
 proc_terminate($process);
 proc_close($process);
 foreach (glob($mailDir . '/*') ?: [] as $file) {

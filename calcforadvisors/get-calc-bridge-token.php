@@ -41,5 +41,6 @@ $ronbelisle = rb_consumer_site_origin();
 rb_account_token_autopost_page($ronbelisle . '/calcforadvisors-bridge.php', [
     'token' => $token,
     'redirect' => '/rmd-impact/',
+    'rb_bridge_handoff' => '1',
 ], 'Opening calculators');
 exit;

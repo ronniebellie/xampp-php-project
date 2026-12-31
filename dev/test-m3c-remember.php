@@ -5,13 +5,16 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/dev/m1_test_guard.php';
+rb_m1_guard_before_sql();
+$fixture = rb_m1_open_disposable_database();
 $configPath = sys_get_temp_dir() . '/rb-m3c-remember-config-' . bin2hex(random_bytes(4)) . '.php';
 file_put_contents($configPath, "<?php\nreturn " . var_export([
     'db' => [
-        'host' => getenv('RB_DB_HOST') ?: 'localhost',
-        'name' => getenv('RB_DB_NAME') ?: 'ronbelisle_premium',
-        'user' => getenv('RB_DB_USER') ?: 'root',
-        'pass' => getenv('RB_DB_PASS') !== false ? (string) getenv('RB_DB_PASS') : '',
+        'host' => $fixture['host'],
+        'name' => $fixture['name'],
+        'user' => $fixture['user'],
+        'pass' => $fixture['pass'],
     ],
     'auth' => [
         'password_reset_secret' => 'm3c-remember-secret-not-for-production',
@@ -56,9 +59,24 @@ m3cRemember(!hash_equals(rb_remember_hmac(13, 3, $parsed['expires'], $secret), $
 
 $dbRan = false;
 try {
-    require_once $root . '/includes/db_config.php';
-    if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
-        $dbRan = true;
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $conn = @new mysqli($fixture['host'], $fixture['user'], $fixture['pass'], $fixture['name']);
+    if ($conn->connect_error) {
+        throw new RuntimeException('Disposable remember-me database connection failed.');
+    }
+    $conn->set_charset('utf8mb4');
+    if ($conn->query("CREATE TABLE users (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        full_name VARCHAR(255) NULL,
+        subscription_status VARCHAR(32) NOT NULL DEFAULT 'free',
+        auth_session_version INT UNSIGNED NOT NULL DEFAULT 1
+    ) ENGINE=InnoDB") !== true) {
+        throw new RuntimeException('Could not create disposable users table.');
+    }
+    $dbRan = true;
+    {
         $email = 'm3c-remember-' . bin2hex(random_bytes(3)) . '@example.invalid';
         $hash = password_hash('RememberPass1', PASSWORD_DEFAULT);
         $name = 'M3c Remember';
@@ -90,8 +108,9 @@ try {
         rb_session_destroy();
         rb_session_start();
         $_COOKIE['rb_remember'] = $cookie;
+        $conn->query('UPDATE users SET auth_session_version = auth_session_version + 1 WHERE id = ' . $userId);
         rb_remember_restore($conn);
-        m3cRemember(!empty($_SESSION['user_id']), 'logout clears the PHP session; restore still needs a valid cookie');
+        m3cRemember(empty($_SESSION['user_id']), 'logout version bump revokes a copied remember cookie');
 
         rb_remember_clear_cookie();
         $_SESSION = [];
@@ -101,7 +120,6 @@ try {
         m3cRemember(empty($_SESSION['user_id']), 'logout cookie clear prevents restore');
 
         $_COOKIE['rb_remember'] = $cookie;
-        $conn->query('UPDATE users SET auth_session_version = auth_session_version + 1 WHERE id = ' . $userId);
         rb_remember_restore($conn);
         m3cRemember(empty($_SESSION['user_id']), 'password-reset version bump revokes the remember cookie');
 
@@ -125,14 +143,14 @@ try {
         rmdir($sessionDir);
     }
 } catch (Throwable $e) {
-    fwrite(STDERR, 'NOTE: remember-me DB tests skipped/failed: ' . $e->getMessage() . "\n");
-    if ($dbRan) {
-        throw $e;
-    }
+    fwrite(STDERR, 'M3c remember-me DB tests failed: ' . $e->getMessage() . "\n");
+    exit(1);
 }
 
 if (!$dbRan) {
-    fwrite(STDERR, "NOTE: remember-me DB tests skipped (no local mysqli connection).\n");
+    fwrite(STDERR, "M3c remember-me DB tests did not run.\n");
+    exit(1);
 }
 
+$fixture['cleanup']();
 echo "M3c remember-me tests passed ({$checks} checks).\n";

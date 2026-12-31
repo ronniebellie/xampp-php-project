@@ -4,9 +4,9 @@
  *
  * A signed, versioned cookie re-establishes a fresh short PHP session after
  * the server garbage-collects idle session files. The cookie is bound to the
- * user id, auth_session_version, and an absolute expiry. Password reset and
- * logout-all bump the version and invalidate outstanding cookies. No new
- * database table is required.
+ * user id, auth_session_version, and an absolute expiry. Logout, password
+ * change, and password reset bump the version and invalidate outstanding
+ * cookies. No new database table is required.
  */
 declare(strict_types=1);
 

@@ -10,15 +10,35 @@ rb_session_start();
 require_once __DIR__ . '/includes/bridge_security.php';
 require_once __DIR__ . '/includes/account_token_link.php';
 require_once __DIR__ . '/includes/csrf.php';
+require_once __DIR__ . '/includes/auth_origin.php';
 rb_account_token_privacy_headers();
 require_once __DIR__ . '/includes/db_config.php';
 
 $token = '';
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['token']) && is_string($_POST['token'])) {
-    $token = $_POST['token'];
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $posted = isset($_POST['token']) && is_string($_POST['token']) ? trim($_POST['token']) : '';
+    if (isset($_POST['rb_token_exchange'])) {
+        if (!rb_csrf_validate(isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null)) {
+            http_response_code(403);
+            exit('The form expired. Please reload the link and try again.');
+        }
+        $token = $posted;
+    } elseif (isset($_POST['rb_bridge_handoff'])) {
+        // Cross-origin handoff from Calc for Advisors. The signed bridge token is
+        // the authenticator; consumer CSRF cannot be minted on the advisor host.
+        $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+        if ($origin !== '' && !rb_bridge_handoff_origin_allowed($origin)) {
+            http_response_code(403);
+            exit('Invalid bridge handoff.');
+        }
+        $token = $posted;
+    } else {
+        http_response_code(403);
+        exit('Invalid bridge handoff.');
+    }
 } elseif (isset($_GET['token']) && is_string($_GET['token'])) {
     // Legacy query links remain redeemable for their one-hour TTL.
-    $token = $_GET['token'];
+    $token = trim($_GET['token']);
 }
 $redirect = $_POST['redirect'] ?? $_GET['redirect'] ?? '/rmd-impact/';
 

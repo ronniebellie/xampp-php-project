@@ -27,7 +27,10 @@ function m3c_origin_probe(string $root, ?array $config): array
         $env['RB_CONFIG_FILE'] = $configFile;
     }
     $code = 'require ' . var_export($root . '/includes/auth_origin.php', true) . ';'
-        . 'echo json_encode(["consumer"=>rb_consumer_site_origin(),"advisor"=>rb_advisor_site_origin(),"consumer_reset"=>rb_consumer_reset_origin(),"advisor_reset"=>rb_advisor_reset_origin()]);';
+        . ' $out=["consumer_reset"=>rb_consumer_reset_origin(),"advisor_reset"=>rb_advisor_reset_origin()];'
+        . ' try { $out["consumer"]=rb_consumer_site_origin(); } catch (Throwable $e) { $out["consumer_error"]=true; }'
+        . ' try { $out["advisor"]=rb_advisor_site_origin(); } catch (Throwable $e) { $out["advisor_error"]=true; }'
+        . ' echo json_encode($out);';
     $descriptor = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
     $process = proc_open([PHP_BINARY, '-r', $code], $descriptor, $pipes, $root, $env);
     $stdout = stream_get_contents($pipes[1]);
@@ -91,12 +94,13 @@ $rejectedHttp = m3c_origin_probe($root, [
     'auth' => ['consumer_base_url' => 'http://ronbelisle.com'],
 ]);
 m3cUrl($rejectedHttp['consumer_reset'] === null, 'production consumer origin rejects http');
-m3cUrl($rejectedHttp['consumer'] === 'https://ronbelisle.com', 'invalid production consumer origin falls back to the live https origin');
+m3cUrl(!empty($rejectedHttp['consumer_error']), 'invalid configured consumer origin fails closed');
 
 $rejectedHost = m3c_origin_probe($root, [
     'auth' => ['consumer_base_url' => 'https://evil.example.invalid'],
 ]);
 m3cUrl($rejectedHost['consumer_reset'] === null, 'unallowlisted consumer origin is rejected without the dev flag');
+m3cUrl(!empty($rejectedHost['consumer_error']), 'unallowlisted configured consumer origin fails closed');
 
 $consumerSource = file_get_contents($root . '/includes/consumer_checkout.php');
 $journeySource = file_get_contents($root . '/premium/journey-checkout.php');

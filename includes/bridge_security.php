@@ -2,6 +2,23 @@
 require_once __DIR__ . '/session_bootstrap.php';
 require_once __DIR__ . '/csrf.php';
 
+function rb_bridge_handoff_origin_allowed(string $origin): bool
+{
+    $origin = strtolower(rtrim(trim($origin), '/'));
+    $allowed = [
+        'https://calcforadvisors.ronbelisle.com',
+        'https://ronbelisle.com',
+    ];
+    if (function_exists('rb_advisor_site_origin')) {
+        try {
+            $allowed[] = strtolower(rtrim(rb_advisor_site_origin(), '/'));
+        } catch (Throwable $e) {
+            // Keep the production advisor origin if a configured value is invalid.
+        }
+    }
+    return in_array($origin, $allowed, true);
+}
+
 function rb_bridge_redirect($redirect): string
 {
     // Paths only. Reject encoded separators, dot segments, controls and protocol-relative URLs.
