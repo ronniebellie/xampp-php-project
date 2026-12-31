@@ -4,7 +4,7 @@
  * Returns true if user has Premium features (save, export, extended projections).
  *
  * Sources:
- * 1. verified consumer subscriptions or explicit unlinked manual grants
+ * 1. verified consumer subscriptions, explicit unlinked manual grants, or an active complimentary Calculator grant
  * 2. calcforadvisors paid subscribers (plan = monthly or annual) via bridge session
  *
  * Requires: session_start() already called, db_config available.

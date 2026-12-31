@@ -12,6 +12,7 @@ if (defined('JOURNEY_CHECKOUT_LOADED')) {
 define('JOURNEY_CHECKOUT_LOADED', 1);
 
 require_once __DIR__ . '/journey_entitlement.php';
+require_once __DIR__ . '/complimentary_premium.php';
 
 /** Card-required free trial length for Journey Premium. */
 const JOURNEY_CHECKOUT_TRIAL_DAYS = 30;
@@ -71,10 +72,10 @@ function journey_lookup_stripe_customer_id(mysqli $conn, int $userId): ?string
 }
 
 /**
- * Server-side Journey Premium access from user_product_subscriptions.
- * Never uses users.subscription_status.
+ * Paid Journey Premium access from user_product_subscriptions only.
+ * Never uses users.subscription_status or complimentary grants.
  */
-function has_journey_premium_access(mysqli $conn, int $userId, ?int $nowTs = null): bool
+function journey_has_stripe_premium_access(mysqli $conn, int $userId, ?int $nowTs = null): bool
 {
     if ($userId <= 0) {
         return false;
@@ -101,6 +102,18 @@ function has_journey_premium_access(mysqli $conn, int $userId, ?int $nowTs = nul
         if (journey_stored_entitlement_allows_access($row, $now)) return true;
     }
     return false;
+}
+
+/**
+ * Server-side Journey Premium access from paid Stripe rows or an active complimentary grant.
+ * Never uses users.subscription_status.
+ */
+function has_journey_premium_access(mysqli $conn, int $userId, ?int $nowTs = null): bool
+{
+    if (journey_has_stripe_premium_access($conn, $userId, $nowTs)) {
+        return true;
+    }
+    return rb_comp_has_access($conn, $userId, RB_COMP_PRODUCT_JOURNEY, $nowTs);
 }
 
 /**

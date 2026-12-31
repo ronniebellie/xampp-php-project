@@ -10,6 +10,8 @@ header('Cache-Control: no-store');header('X-Robots-Tag: noindex, nofollow');
 $plan=$_POST['plan']??$_GET['plan']??'';
 if(!in_array($plan,['monthly','annual'],true)){http_response_code(400);exit('Choose monthly or annual Premium.');}
 if(empty($_SESSION['user_id']))rb_auth_redirect_to_login('/checkout.php?plan='.$plan,'trial');
+require_once __DIR__.'/includes/consumer_subscription.php';
+if(rb_consumer_has_premium($conn,(int)$_SESSION['user_id'])){header('Location: /account.php', true, 303);exit;}
 $error='';
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     if(!rb_csrf_validate(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)){http_response_code(403);$error='Your session expired. Reload and try again.';}

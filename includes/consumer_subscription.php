@@ -31,7 +31,19 @@ function rb_consumer_status(mysqli $db,int $userId): array {
     $store=new RbConsumerSubscriptionStore($db);
     $user=$store->query('SELECT id,subscription_status,subscription_end_date,stripe_subscription_id FROM users WHERE id=?',[$userId])[0]??[];
     $row=$store->query('SELECT * FROM consumer_subscriptions WHERE id=?',[$userId])[0]??null;
-    return rb_consumer_evaluate($user,$row)+['billing_customer'=>$row ? cfa_billing_customer($row,$userId):null];
+    $status=rb_consumer_evaluate($user,$row)+['billing_customer'=>$row ? cfa_billing_customer($row,$userId):null,'complimentary'=>false];
+    require_once __DIR__.'/complimentary_premium.php';
+    $grant=rb_comp_active_grant($db,$userId,RB_COMP_PRODUCT_CALCULATOR);
+    if($grant!==null){
+        $status['complimentary']=true;
+        if(empty($status['has_premium'])){
+            $status['has_premium']=true;
+            $status['state']='complimentary';
+            $status['in_grace']=false;
+            $status['access_until']=$grant['expires_at']??null;
+        }
+    }
+    return $status;
 }
 function rb_consumer_has_premium(mysqli $db,int $userId):bool {
     try{return rb_consumer_status($db,$userId)['has_premium']===true;}
@@ -42,6 +54,7 @@ final class RbConsumerSubscriptionStore implements CfaSubscriptionStore
 {
     private mysqli $db;
     public function __construct(mysqli $db) { $this->db = $db; }
+    public function connection(): mysqli { return $this->db; }
     public function query(string $sql, array $args = []): array {
         $stmt = $this->db->prepare($sql);
         if (!$stmt) throw new RuntimeException('Prepare failed');

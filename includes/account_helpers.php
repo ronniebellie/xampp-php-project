@@ -34,6 +34,9 @@ require_once __DIR__ . '/journey_billing_portal.php';
 function rb_account_journey_status(mysqli $conn, int $userId): array
 {
     $hasAccess = has_journey_premium_access($conn, $userId);
+    $paidAccess = journey_has_stripe_premium_access($conn, $userId);
+    require_once __DIR__ . '/complimentary_premium.php';
+    $compGrant = rb_comp_active_grant($conn, $userId, RB_COMP_PRODUCT_JOURNEY);
     $entitlementStatus = 'none';
     $hadSubscription = false;
     $cloudPlanExists = journey_plan_has_cloud_row($conn, $userId);
@@ -60,11 +63,25 @@ function rb_account_journey_status(mysqli $conn, int $userId): array
         $entitlementStatus = 'none';
     }
 
+    if ($compGrant !== null && !$paidAccess) {
+        $entitlementStatus = 'complimentary';
+    }
     $copy = rb_account_journey_copy($hasAccess, $entitlementStatus, $hadSubscription, $cloudPlanExists);
+    if ($compGrant !== null && !$paidAccess) {
+        $until = trim((string) ($compGrant['expires_at'] ?? ''));
+        $copy['label'] = 'Complimentary';
+        $copy['detail'] = $until !== ''
+            ? ('Your Journey Premium access is complimentary through ' . $until . ' UTC.')
+            : 'Your Journey Premium access is complimentary.';
+        $copy['actionLabel'] = 'Open Journey Premium';
+        $copy['secondaryActionLabel'] = null;
+        $copy['secondaryActionUrl'] = null;
+    }
 
     return [
         'hasAccess' => $hasAccess,
         'entitlementStatus' => $entitlementStatus,
+        'complimentary' => $compGrant !== null,
         'label' => $copy['label'],
         'detail' => $copy['detail'],
         'hadSubscription' => $hadSubscription,
