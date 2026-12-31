@@ -2,16 +2,53 @@
 require_once __DIR__ . '/session_bootstrap.php';
 require_once __DIR__ . '/csrf.php';
 
+function rb_bridge_normalize_origin(string $value): string
+{
+    $value = trim($value);
+    if ($value === '' || strtolower($value) === 'null') {
+        return '';
+    }
+    $parts = parse_url($value);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+        return '';
+    }
+    $scheme = strtolower((string) $parts['scheme']);
+    $host = strtolower((string) $parts['host']);
+    if ($scheme !== 'https' && $scheme !== 'http') {
+        return '';
+    }
+    $origin = $scheme . '://' . $host;
+    if (isset($parts['port'])) {
+        $port = (int) $parts['port'];
+        if (!(($scheme === 'https' && $port === 443) || ($scheme === 'http' && $port === 80))) {
+            $origin .= ':' . $port;
+        }
+    }
+    return $origin;
+}
+
+function rb_bridge_request_origin(): string
+{
+    $origin = rb_bridge_normalize_origin((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        return $origin;
+    }
+    return rb_bridge_normalize_origin((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+}
+
 function rb_bridge_handoff_origin_allowed(string $origin): bool
 {
-    $origin = strtolower(rtrim(trim($origin), '/'));
-    $allowed = [
-        'https://calcforadvisors.ronbelisle.com',
-        'https://ronbelisle.com',
-    ];
+    $origin = rb_bridge_normalize_origin($origin);
+    if ($origin === '') {
+        return false;
+    }
+    $allowed = ['https://calcforadvisors.ronbelisle.com'];
     if (function_exists('rb_advisor_site_origin')) {
         try {
-            $allowed[] = strtolower(rtrim(rb_advisor_site_origin(), '/'));
+            $configured = rb_bridge_normalize_origin(rb_advisor_site_origin());
+            if ($configured !== '') {
+                $allowed[] = $configured;
+            }
         } catch (Throwable $e) {
             // Keep the production advisor origin if a configured value is invalid.
         }

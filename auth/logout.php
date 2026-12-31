@@ -21,7 +21,9 @@ if (!empty($_POST['return'])) {
 }
 
 if (!empty($_SESSION['user_id']) && isset($conn) && $conn instanceof mysqli) {
-    rb_auth_bump_session_version($conn, 'users', (int) $_SESSION['user_id']);
+    if (rb_auth_bump_session_version($conn, 'users', (int) $_SESSION['user_id']) === null) {
+        error_log('Logout could not revoke remembered sessions');
+    }
 }
 rb_session_destroy();
 

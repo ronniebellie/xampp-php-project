@@ -37,7 +37,13 @@ try {
 
 require_once CALCFORADVISORS_INCLUDES . '/account_token_link.php';
 require_once CALCFORADVISORS_INCLUDES . '/auth_origin.php';
-$ronbelisle = rb_consumer_site_origin();
+try {
+    $ronbelisle = rb_consumer_site_origin();
+} catch (Throwable $e) {
+    error_log('Advisor bridge: consumer origin unavailable');
+    header('Location: account.php?msg=bridge_invalid');
+    exit;
+}
 rb_account_token_autopost_page($ronbelisle . '/calcforadvisors-bridge.php', [
     'token' => $token,
     'redirect' => '/rmd-impact/',

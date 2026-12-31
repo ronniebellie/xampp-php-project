@@ -26,8 +26,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } elseif (isset($_POST['rb_bridge_handoff'])) {
         // Cross-origin handoff from Calc for Advisors. The signed bridge token is
         // the authenticator; consumer CSRF cannot be minted on the advisor host.
-        $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-        if ($origin !== '' && !rb_bridge_handoff_origin_allowed($origin)) {
+        // Require an allowlisted Origin, or Referer when Origin is absent.
+        $requestOrigin = rb_bridge_request_origin();
+        if ($requestOrigin === '' || !rb_bridge_handoff_origin_allowed($requestOrigin)) {
             http_response_code(403);
             exit('Invalid bridge handoff.');
         }

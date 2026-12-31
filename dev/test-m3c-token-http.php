@@ -121,6 +121,7 @@ function m3cReq(string $url, array $opts = []): array
         CURLOPT_TIMEOUT => 8,
         CURLOPT_COOKIEJAR => $opts['cookie'] ?? '',
         CURLOPT_COOKIEFILE => $opts['cookie'] ?? '',
+        CURLOPT_HTTPHEADER => $opts['headers'] ?? [],
     ]);
     if (!empty($opts['post'])) {
         curl_setopt($ch, CURLOPT_POST, true);
@@ -211,12 +212,30 @@ $bareBridge = m3cReq($base . '/calcforadvisors-bridge.php', [
     'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/']),
 ]);
 m3cHttp($bareBridge['status'] === 403, 'bridge POST without handoff or CSRF is rejected');
+$missingOrigin = m3cReq($base . '/calcforadvisors-bridge.php', [
+    'cookie' => tempnam(sys_get_temp_dir(), 'bo'),
+    'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1']),
+]);
+m3cHttp($missingOrigin['status'] === 403, 'bridge handoff without Origin or Referer is rejected');
+$badOrigin = m3cReq($base . '/calcforadvisors-bridge.php', [
+    'cookie' => tempnam(sys_get_temp_dir(), 'bx'),
+    'headers' => ['Origin: https://evil.example.invalid'],
+    'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1']),
+]);
+m3cHttp($badOrigin['status'] === 403, 'bridge handoff from a disallowed Origin is rejected');
 $handoffBridge = m3cReq($base . '/calcforadvisors-bridge.php', [
     'cookie' => tempnam(sys_get_temp_dir(), 'bh'),
+    'headers' => ['Origin: https://calcforadvisors.example.invalid'],
     'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1']),
 ]);
 m3cHttp($handoffBridge['status'] === 302 && !str_contains($handoffBridge['location'], 'token='), 'bridge handoff redirect Location has no token');
 m3cHttp(stripos($handoffBridge['header'], 'Cache-Control: no-store') !== false, 'bridge handoff response is no-store');
+$refererBridge = m3cReq($base . '/calcforadvisors-bridge.php', [
+    'cookie' => tempnam(sys_get_temp_dir(), 'brf'),
+    'headers' => ['Referer: https://calcforadvisors.example.invalid/account.php'],
+    'post' => http_build_query(['token' => $bridgeToken, 'redirect' => '/rmd-impact/', 'rb_bridge_handoff' => '1']),
+]);
+m3cHttp($refererBridge['status'] === 302 && !str_contains($refererBridge['location'], 'token='), 'bridge handoff accepts an allowlisted Referer when Origin is absent');
 
 proc_terminate($process);
 proc_close($process);

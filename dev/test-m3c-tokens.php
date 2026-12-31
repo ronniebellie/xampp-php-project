@@ -49,6 +49,13 @@ $bridgeIssuer = file_get_contents($root . '/calcforadvisors/get-calc-bridge-toke
 $register = file_get_contents($root . '/calcforadvisors/register-free.php');
 m3cToken(is_string($bridgeIssuer) && !str_contains($bridgeIssuer, 'calcforadvisors-bridge.php?token='), 'bridge issuer does not put the token in a Location query');
 m3cToken(is_string($bridgeIssuer) && str_contains($bridgeIssuer, 'rb_account_token_autopost_page'), 'bridge issuer posts the token');
+m3cToken(is_string($bridgeIssuer) && str_contains($bridgeIssuer, 'rb_consumer_site_origin()') && str_contains($bridgeIssuer, 'catch (Throwable'), 'bridge issuer catches an invalid consumer origin');
+$journeyCheckout = file_get_contents($root . '/premium/journey-checkout.php');
+m3cToken(is_string($journeyCheckout) && str_contains($journeyCheckout, 'rb_consumer_site_origin()') && str_contains($journeyCheckout, 'site origin unavailable'), 'Journey checkout catches an invalid consumer origin');
+$logoutSource = file_get_contents($root . '/auth/logout.php');
+m3cToken(is_string($logoutSource) && str_contains($logoutSource, 'rb_auth_bump_session_version') && str_contains($logoutSource, 'Logout could not revoke remembered sessions'), 'logout logs a failed session-version bump and still destroys the session');
+$bridgeSource = file_get_contents($root . '/calcforadvisors-bridge.php');
+m3cToken(is_string($bridgeSource) && str_contains($bridgeSource, 'rb_bridge_request_origin()'), 'bridge handoff requires Origin or Referer');
 m3cToken(is_string($register) && !str_contains($register, 'trial-setup.php?token='), 'trial registration does not redirect with a query token');
 
 m3cToken(rb_password_token_verify($token, $hash, 'consumer-password', $secret), 'fresh token verifies');

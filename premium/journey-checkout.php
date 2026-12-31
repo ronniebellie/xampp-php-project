@@ -63,7 +63,13 @@ if (has_journey_premium_access($conn, $userId)) {
     exit;
 }
 
-$baseUrl = rb_consumer_site_origin();
+try {
+    $baseUrl = rb_consumer_site_origin();
+} catch (Throwable $e) {
+    error_log('journey-checkout: site origin unavailable');
+    header('Location: /premium/journey.php?error=stripe&plan=' . rawurlencode($plan));
+    exit;
+}
 
 $successUrl = $baseUrl . '/premium/journey-success.php?session_id={CHECKOUT_SESSION_ID}';
 $cancelUrl = $baseUrl . '/premium/journey.php?canceled=1&plan=' . rawurlencode($plan);
