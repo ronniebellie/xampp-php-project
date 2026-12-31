@@ -10,6 +10,7 @@ require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/auth_rate_limit.php';
 require_once __DIR__ . '/stripe_config.php';
 require_once __DIR__ . '/auth_origin.php';
+require_once __DIR__ . '/account_token_link.php';
 
 function rb_password_reset_origin_ready(string $product): bool
 {
@@ -73,7 +74,7 @@ function rb_password_reset_issue(mysqli $conn, string $email, string $product): 
     try {
         if ($product === 'consumer') {
             $token = rb_password_reset_create_token($accountEmail, $hash, RB_PASSWORD_RESET_TTL_SECONDS);
-            $url = rb_auth_base_url() . '/auth/reset-password.php?token=' . rawurlencode($token);
+            $url = rb_account_token_fragment_url(rb_auth_base_url(), '/auth/reset-password.php', $token);
             $subject = 'Reset your RonBelisle.com password';
         } else {
             $secret = defined('CALCFORADVISORS_AUTH_SECRET') ? (string) CALCFORADVISORS_AUTH_SECRET : '';
@@ -82,7 +83,7 @@ function rb_password_reset_issue(mysqli $conn, string $email, string $product): 
             if ($base === null) {
                 throw new RuntimeException('Password reset origin is not configured.');
             }
-            $url = $base . '/set-password.php?token=' . rawurlencode($token);
+            $url = rb_account_token_fragment_url($base, '/set-password.php', $token);
             $subject = 'Reset your CalcForAdvisors password';
         }
     } catch (Throwable $e) {

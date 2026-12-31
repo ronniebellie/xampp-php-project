@@ -19,4 +19,6 @@ try {
 }
 
 require_once __DIR__ . '/session_version.php';
+require_once __DIR__ . '/remember_me.php';
+rb_remember_restore($conn);
 rb_auth_enforce_session_versions($conn);

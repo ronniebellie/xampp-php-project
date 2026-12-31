@@ -14,6 +14,10 @@ $trialIntent = rb_auth_is_trial_intent();
 
 if (isset($_GET['msg']) && $_GET['msg'] === 'password_reset') {
     $success = 'Your password was updated. You can log in now.';
+} elseif (isset($_GET['msg']) && $_GET['msg'] === 'signed_out_everywhere') {
+    $success = 'You have been signed out everywhere.';
+} elseif (isset($_GET['msg']) && $_GET['msg'] === 'logout_revoke_failed') {
+    $error = 'You are signed out on this device, but we could not confirm remembered logins were revoked; use Sign out everywhere or change your password.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !rb_csrf_validate(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {

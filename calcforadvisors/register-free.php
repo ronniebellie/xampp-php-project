@@ -69,10 +69,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd->close();
 
                 calcforadvisors_authenticate_subscriber(['id'=>$newId,'email'=>$email,'plan'=>'free','status'=>'active']);
+                $csrf = calcforadvisors_csrf_token();
                 $conn->close();
 
                 ob_end_clean();
-                header('Location: trial-setup.php?token=' . urlencode($token) . '&msg=welcome');
+                require_once CALCFORADVISORS_INCLUDES . '/account_token_link.php';
+                rb_account_token_autopost_page('trial-setup.php', [
+                    'token' => $token,
+                    'csrf_token' => $csrf,
+                    'rb_trial_autopost' => '1',
+                ], 'Continuing to setup');
                 exit;
             } else {
                 error_log('calcforadvisors register-free INSERT failed: ' . $stmt->error . ' (errno: ' . $stmt->errno . ')');

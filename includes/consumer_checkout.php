@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/consumer_subscription.php';
+require_once __DIR__.'/auth_origin.php';
 
 /** Retriable, serialized Checkout. Only server-owned identities reach Stripe. */
 function rb_consumer_start_checkout(RbConsumerSubscriptionStore $store,int $userId,string $plan,array $prices,array $api,?int $clock=null):string {
@@ -12,7 +13,7 @@ function rb_consumer_start_checkout(RbConsumerSubscriptionStore $store,int $user
         $user=$store->query('SELECT * FROM users WHERE id=?',[$userId])[0]??null;
         if(!$user)throw new RuntimeException('Account missing');
         $row=$store->subscriber($userId);
-        if(rb_consumer_evaluate($user,$row)['has_premium'])return 'https://ronbelisle.com/account.php';
+        if(rb_consumer_evaluate($user,$row)['has_premium'])return rb_consumer_site_origin().'/account.php';
         if($row===null) {
             if(!empty($user['stripe_subscription_id']))throw new RuntimeException('Legacy subscription requires reconciliation');
             $store->query('INSERT INTO consumer_subscriptions (id) VALUES (?)',[$userId]);
@@ -39,7 +40,7 @@ function rb_consumer_start_checkout(RbConsumerSubscriptionStore $store,int $user
             if(($session['status']??'')==='open')return rb_consumer_checkout_url($session['url']??'');
             if(($session['status']??'')==='complete') {
                 $completed=$api['subscription'](cfa_stripe_id($session['subscription']??null,'sub'));
-                if(!in_array($completed['status']??'',['canceled','incomplete_expired'],true))return 'https://ronbelisle.com/success.php?session_id='.rawurlencode($pending['stripe_session_id']);
+                if(!in_array($completed['status']??'',['canceled','incomplete_expired'],true))return rb_consumer_site_origin().'/success.php?session_id='.rawurlencode($pending['stripe_session_id']);
             } elseif(($session['status']??'')!=='expired')throw new RuntimeException('Unknown checkout state');
             $pending=null;
         }
@@ -54,8 +55,8 @@ function rb_consumer_start_checkout(RbConsumerSubscriptionStore $store,int $user
         $session=$api['create'](['mode'=>'subscription','customer'=>$customer,'client_reference_id'=>(string)$userId,
             'payment_method_types'=>['card'],'line_items'=>[['price'=>$price,'quantity'=>1]],'subscription_data'=>$data,
             'metadata'=>['product'=>'consumer','plan'=>$plan],
-            'success_url'=>'https://ronbelisle.com/success.php?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url'=>'https://ronbelisle.com/subscribe.php?canceled=true'], 'consumer-checkout-'.$pending['request_id']);
+            'success_url'=>rb_consumer_site_origin().'/success.php?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url'=>rb_consumer_site_origin().'/subscribe.php?canceled=true'], 'consumer-checkout-'.$pending['request_id']);
         $id=cfa_stripe_id($session['id']??null,'cs');
         if(cfa_stripe_id($session['customer']??null,'cus')!==$customer)throw new RuntimeException('Checkout response mismatch');
         $url=rb_consumer_checkout_url($session['url']??'');

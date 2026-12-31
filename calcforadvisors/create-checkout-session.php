@@ -5,6 +5,7 @@ require_once __DIR__ . '/auth_helpers.php';
 require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
 require_once CALCFORADVISORS_INCLUDES . '/stripe_config.php';
 require_once CALCFORADVISORS_INCLUDES . '/cfa_checkout.php';
+require_once CALCFORADVISORS_INCLUDES . '/auth_origin.php';
 require_once CALCFORADVISORS_VENDOR . '/autoload.php';
 calcforadvisors_require_login();
 $plan = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['plan'] ?? '') : ($_GET['plan'] ?? '');
@@ -23,7 +24,7 @@ try {
     $price = defined($key) ? constant($key) : '';
     if (!$price || $price === 'price_xxx') throw new RuntimeException('Price unavailable');
     \Stripe\Stripe::setApiKey(STRIPE_SECRET_KEY);
-    $base = rtrim(defined('CALCFORADVISORS_BASE_URL') ? CALCFORADVISORS_BASE_URL : 'https://calcforadvisors.ronbelisle.com', '/');
+    $base = rtrim(rb_advisor_site_origin(), '/');
     $url = cfa_start_checkout(new CfaSqlSubscriptionStore($conn), (int) $_SESSION['calcforadvisors_subscriber_id'], $plan, $price, $base, [
         'subscription' => static fn($id) => \Stripe\Subscription::retrieve($id)->toArray(),
         'customer' => static fn($params,$key) => \Stripe\Customer::create($params,['idempotency_key'=>$key])->toArray(),

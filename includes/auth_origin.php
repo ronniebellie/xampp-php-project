@@ -76,6 +76,58 @@ function rb_consumer_reset_origin(): ?string
     return rb_normalize_configured_origin(is_string($configured) ? $configured : null, ['ronbelisle.com', 'www.ronbelisle.com']);
 }
 
+/**
+ * Origin used for consumer Checkout return URLs.
+ * Configured consumer_base_url wins. Production falls back to https://ronbelisle.com
+ * so existing live success and cancel URLs stay unchanged.
+ */
+function rb_consumer_configured_origin_raw(): string
+{
+    $cfg = rb_config();
+    $auth = is_array($cfg['auth'] ?? null) ? $cfg['auth'] : [];
+    $configured = $auth['consumer_base_url'] ?? rb_env('RB_CONSUMER_BASE_URL');
+    return is_string($configured) ? trim($configured) : '';
+}
+
+function rb_consumer_site_origin(): string
+{
+    if (rb_consumer_configured_origin_raw() !== '') {
+        $configured = rb_consumer_reset_origin();
+        if (!is_string($configured) || $configured === '') {
+            throw new RuntimeException('Consumer site origin is not valid.');
+        }
+        return $configured;
+    }
+    return 'https://ronbelisle.com';
+}
+
+/**
+ * Origin used for Calc for Advisors Checkout return URLs.
+ */
+function rb_advisor_configured_origin_raw(): string
+{
+    $cfg = rb_config();
+    $stripe = is_array($cfg['stripe'] ?? null) ? $cfg['stripe'] : [];
+    $configured = $stripe['calcforadvisors_base_url'] ?? rb_env('RB_CALCFORADVISORS_BASE_URL');
+    if (!is_string($configured) || trim($configured) === '') {
+        $configured = defined('CALCFORADVISORS_BASE_URL') ? (string) CALCFORADVISORS_BASE_URL : '';
+    }
+    return is_string($configured) ? trim($configured) : '';
+}
+
+function rb_advisor_site_origin(): string
+{
+    $raw = rb_advisor_configured_origin_raw();
+    if ($raw !== '') {
+        $configured = rb_advisor_reset_origin();
+        if (!is_string($configured) || $configured === '') {
+            throw new RuntimeException('Advisor site origin is not valid.');
+        }
+        return $configured;
+    }
+    return 'https://calcforadvisors.ronbelisle.com';
+}
+
 function rb_advisor_reset_origin(): ?string
 {
     $cfg = rb_config();

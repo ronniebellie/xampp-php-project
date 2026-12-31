@@ -38,7 +38,7 @@ function rb_account_journey_status(mysqli $conn, int $userId): array
     $hadSubscription = false;
     $cloudPlanExists = journey_plan_has_cloud_row($conn, $userId);
 
-    $sql = "SELECT entitlement_status, stripe_status
+    $sql = "SELECT entitlement_status, stripe_status, current_period_end, trial_end, cancel_at_period_end
             FROM user_product_subscriptions
             WHERE user_id = ? AND product_key = ?
             ORDER BY updated_at DESC, id DESC
@@ -53,10 +53,7 @@ function rb_account_journey_status(mysqli $conn, int $userId): array
         $stmt->close();
         if (is_array($row)) {
             $hadSubscription = true;
-            $entitlementStatus = trim((string) ($row['entitlement_status'] ?? ''));
-            if ($entitlementStatus === '') {
-                $entitlementStatus = strtolower(trim((string) ($row['stripe_status'] ?? 'none')));
-            }
+            $entitlementStatus = journey_stored_entitlement_status($row);
         }
     }
     if ($entitlementStatus === '') {
