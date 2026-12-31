@@ -4,17 +4,25 @@ rb_session_start();
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/db_config.php';
 require_once __DIR__ . '/../includes/password_reset.php';
+require_once __DIR__ . '/../includes/account_token_link.php';
 $secret = rb_password_reset_secret();
 
-header('Cache-Control: no-store');
-header('Referrer-Policy: no-referrer');
-header('X-Robots-Tag: noindex, nofollow');
+rb_account_token_privacy_headers();
+rb_account_token_consume_request('consumer-reset', 'rb_csrf_validate', '/auth/reset-password.php');
 $error = '';
 $showForm = false;
-$token = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['token'] ?? '') : ($_GET['token'] ?? '');
-$token = is_string($token) ? $token : '';
-$email = rb_password_token_email($token);
-if ($email === null) {
+$needsExchange = false;
+$token = rb_account_token_peek('consumer-reset');
+if ($token === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    $needsExchange = true;
+    $error = '';
+} elseif ($token === '' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['password'])) {
+    $token = '';
+}
+$email = $needsExchange ? null : rb_password_token_email($token);
+if ($needsExchange) {
+    $error = '';
+} elseif ($email === null) {
     $error = 'This link is invalid or has expired. Please contact support.';
 } else {
     $stmt = $conn->prepare("SELECT id, password_hash FROM users WHERE email = ?");
@@ -24,6 +32,7 @@ if ($email === null) {
     $found = $stmt->fetch();
     $stmt->close();
     if (!$found || !rb_password_token_verify($token, $oldHash, 'consumer-password', $secret)) {
+        rb_account_token_clear('consumer-reset');
         $error = 'This link is invalid or has expired. Please contact support.';
     } else {
         $showForm = true;
@@ -42,12 +51,14 @@ if ($email === null) {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if (rb_password_token_redeem($conn, 'users', (int) $accountId, $oldHash, $hash)) {
                     require_once __DIR__ . '/../includes/session_version.php';
+                    rb_account_token_clear('consumer-reset');
                     rb_auth_clear_consumer_session();
                     rb_csrf_rotate();
                     header('Location: login.php?msg=password_reset');
                     exit;
                 }
                 $showForm = false;
+                rb_account_token_clear('consumer-reset');
                 $error = 'This link is no longer valid. Please contact support.';
             }
         }
@@ -121,10 +132,11 @@ if ($email === null) {
             <div class="error"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
 
-        <?php if ($showForm): ?>
+        <?php if ($needsExchange): ?>
+            <?php echo rb_account_token_exchange_markup(rb_csrf_field(), 'reset-password.php'); ?>
+        <?php elseif ($showForm): ?>
             <form method="POST" action="reset-password.php">
                 <?php echo rb_csrf_field(); ?>
-                <input type="hidden" name="token" value="<?php echo htmlspecialchars($token, ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="form-group">
                     <label for="password">New Password</label>
                     <input type="password" id="password" name="password" required minlength="8">

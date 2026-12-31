@@ -3,18 +3,34 @@
  * Bridge: calcforadvisors subscribers → ronbelisle.com Premium access.
  * Validates signed token from calcforadvisors, sets session, redirects to calculators.
  * A token issued before a password change cannot restore access afterward.
+ * New bridge handoff posts the token; the token is never placed in a Location header.
  */
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_bootstrap.php';
 rb_session_start();
 require_once __DIR__ . '/includes/bridge_security.php';
-header('Referrer-Policy: no-referrer');
-header('Cache-Control: no-store');
+require_once __DIR__ . '/includes/account_token_link.php';
+require_once __DIR__ . '/includes/csrf.php';
+rb_account_token_privacy_headers();
 require_once __DIR__ . '/includes/db_config.php';
 
-$token = $_GET['token'] ?? '';
-$redirect = $_GET['redirect'] ?? '/rmd-impact/';
+$token = '';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['token']) && is_string($_POST['token'])) {
+    $token = $_POST['token'];
+} elseif (isset($_GET['token']) && is_string($_GET['token'])) {
+    // Legacy query links remain redeemable for their one-hour TTL.
+    $token = $_GET['token'];
+}
+$redirect = $_POST['redirect'] ?? $_GET['redirect'] ?? '/rmd-impact/';
 
 if (!is_string($token) || $token === '') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && empty($_GET['token'])) {
+        header('Content-Type: text/html; charset=UTF-8');
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="referrer" content="no-referrer">';
+        echo '<title>Continue to calculators</title></head><body>';
+        echo rb_account_token_exchange_markup(rb_csrf_field(), 'calcforadvisors-bridge.php');
+        echo '</body></html>';
+        exit;
+    }
     header('Location: https://calcforadvisors.ronbelisle.com/login.php?msg=bridge_missing');
     exit;
 }

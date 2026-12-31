@@ -6,17 +6,24 @@ require_once __DIR__ . '/includes/csrf.php';
 require_once CALCFORADVISORS_INCLUDES . '/db_config.php';
 require_once CALCFORADVISORS_INCLUDES . '/stripe_config.php';
 require_once CALCFORADVISORS_INCLUDES . '/password_tokens.php';
+require_once CALCFORADVISORS_INCLUDES . '/account_token_link.php';
 $secret = defined('CALCFORADVISORS_AUTH_SECRET') ? (string) CALCFORADVISORS_AUTH_SECRET : '';
 
-header('Cache-Control: no-store');
-header('Referrer-Policy: no-referrer');
-header('X-Robots-Tag: noindex, nofollow');
+rb_account_token_privacy_headers();
+rb_account_token_consume_request('advisor-reset', 'calcforadvisors_csrf_validate', 'set-password.php');
 $error = '';
 $showForm = false;
-$token = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['token'] ?? '') : ($_GET['token'] ?? '');
-$token = is_string($token) ? $token : '';
-$email = rb_password_token_email($token);
-if ($email === null) {
+$needsExchange = false;
+$token = rb_account_token_peek('advisor-reset');
+if ($token === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    $needsExchange = true;
+} elseif ($token === '' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['rb_token_exchange'])) {
+    $error = 'The form expired. Please reload the link and try again.';
+}
+$email = $needsExchange ? null : rb_password_token_email($token);
+if ($needsExchange) {
+    $error = '';
+} elseif ($email === null) {
     $error = 'This link is invalid or has expired. Please contact support.';
 } else {
     $stmt = $conn->prepare("SELECT id, password_hash FROM calcforadvisors_subscribers WHERE email = ? AND status = 'active'");
@@ -26,6 +33,7 @@ if ($email === null) {
     $found = $stmt->fetch();
     $stmt->close();
     if (!$found || !rb_password_token_verify($token, $oldHash, 'advisor-password', $secret)) {
+        rb_account_token_clear('advisor-reset');
         $error = 'This link is invalid or has expired. Please contact support.';
     } else {
         $showForm = true;
@@ -44,12 +52,14 @@ if ($email === null) {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 if (rb_password_token_redeem($conn, 'calcforadvisors_subscribers', (int) $accountId, $oldHash, $hash)) {
                     require_once CALCFORADVISORS_INCLUDES . '/session_version.php';
+                    rb_account_token_clear('advisor-reset');
                     rb_auth_clear_advisor_session();
                     calcforadvisors_csrf_rotate();
                     header('Location: login.php?msg=password_set');
                     exit;
                 }
                 $showForm = false;
+                rb_account_token_clear('advisor-reset');
                 $error = 'This link is no longer valid. Please contact support.';
             }
         }
@@ -115,7 +125,9 @@ if ($email === null) {
         <div class="logo">
             <h1>Create Your Password</h1>
         </div>
-        <?php if ($error && !$showForm): ?>
+        <?php if ($needsExchange): ?>
+            <?php echo rb_account_token_exchange_markup(calcforadvisors_csrf_field(), 'set-password.php'); ?>
+        <?php elseif ($error && !$showForm): ?>
             <div class="error"><?php echo htmlspecialchars($error); ?></div>
             <p style="text-align: center;"><a href="request-set-password.php">Request a new reset link</a></p>
         <?php elseif ($showForm): ?>
@@ -124,7 +136,6 @@ if ($email === null) {
             <?php endif; ?>
             <form method="POST" action="set-password.php">
                 <?php echo calcforadvisors_csrf_field(); ?>
-                <input type="hidden" name="token" value="<?php echo htmlspecialchars($token, ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="form-group">
                     <label for="password">New Password</label>
                     <input type="password" id="password" name="password" required minlength="8" placeholder="At least 8 characters">

@@ -199,7 +199,8 @@ $consumerForgotPost = m1req($base . '/auth/forgot-password.php', [
 ]);
 $consumerMail = m1mail_body($mailDir, $consumerEmail);
 m1http($consumerForgotPost['status'] === 200, 'consumer forgot-password accepts a spoofed-host request');
-m1http(str_contains($consumerMail, 'https://ronbelisle.example.invalid/auth/reset-password.php?token='), 'consumer reset email uses the configured origin');
+m1http(str_contains($consumerMail, 'https://ronbelisle.example.invalid/auth/reset-password.php#token='), 'consumer reset email uses the configured origin');
+m1http(!str_contains($consumerMail, 'reset-password.php?token='), 'consumer reset email keeps the token out of the query string');
 m1http(!str_contains($consumerMail, 'evil.example.invalid') && !str_contains($consumerMail, 'forwarded.example.invalid'), 'consumer reset email ignores Host and forwarded-host');
 m1http(!str_contains($consumerForgotPost['body'], 'reset-password.php?token='), 'consumer reset token is not shown in the public response');
 
@@ -212,7 +213,8 @@ $advisorForgotPost = m1req($base . '/calcforadvisors/request-set-password.php', 
 ]);
 $advisorMail = m1mail_body($mailDir, $advisorEmail);
 m1http($advisorForgotPost['status'] === 200, 'advisor reset request accepts a spoofed-host request');
-m1http(str_contains($advisorMail, 'https://calcforadvisors.example.invalid/set-password.php?token='), 'advisor reset email uses the configured origin');
+m1http(str_contains($advisorMail, 'https://calcforadvisors.example.invalid/set-password.php#token='), 'advisor reset email uses the configured origin');
+m1http(!str_contains($advisorMail, 'set-password.php?token='), 'advisor reset email keeps the token out of the query string');
 m1http(!str_contains($advisorMail, 'evil.example.invalid') && !str_contains($advisorMail, 'forwarded.example.invalid'), 'advisor reset email ignores Host and forwarded-host');
 
 $advisorCookie = tempnam(sys_get_temp_dir(), 'ad');
@@ -224,18 +226,19 @@ $advisorLogin = m1req($base . '/calcforadvisors/login.php', [
 m1http($advisorLogin['status'] === 302 && str_contains($advisorLogin['location'], 'account.php'), 'advisor login succeeds');
 
 $currentBridge = m1req($base . '/calcforadvisors/get-calc-bridge-token.php', ['cookie' => $advisorCookie]);
-m1http($currentBridge['status'] === 302 && str_contains($currentBridge['location'], 'calcforadvisors-bridge.php?token='), 'current advisor session receives a bridge token');
-$preChangeTokenUrl = $currentBridge['location'];
-$localBridge = preg_replace('#^https://ronbelisle\.com#', $base, $preChangeTokenUrl) ?? '';
+m1http($currentBridge['status'] === 200 && str_contains($currentBridge['body'], 'calcforadvisors-bridge.php') && !str_contains($currentBridge['location'], 'token='), 'current advisor session receives a bridge token without a Location token');
+m1http(preg_match('/name="token" value="([^"]+)"/', $currentBridge['body'], $bridgeMatch) === 1, 'bridge handoff posts the token');
+$preChangeToken = html_entity_decode($bridgeMatch[1], ENT_QUOTES, 'UTF-8');
 $bridgeCookie = tempnam(sys_get_temp_dir(), 'br');
-$bridgeRedeem = m1req($localBridge, ['cookie' => $bridgeCookie]);
-m1http($bridgeRedeem['status'] === 302 && str_contains($bridgeRedeem['location'], '/rmd-impact/'), 'current bridge token is redeemed');
+$bridgeRedeem = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $bridgeCookie, 'post' => http_build_query(['token' => $preChangeToken, 'redirect' => '/rmd-impact/'])]);
+m1http($bridgeRedeem['status'] === 302 && str_contains($bridgeRedeem['location'], '/rmd-impact/') && !str_contains($bridgeRedeem['location'], 'token='), 'current bridge token is redeemed');
 $currentApi = m1req($base . '/api/load_scenarios.php?calculator_type=ss-gap', ['cookie' => $bridgeCookie]);
 $currentApiJson = json_decode($currentApi['body'], true);
 m1http($currentApi['status'] === 200 && !empty($currentApiJson['success']), 'current bridged session can use the calculator API');
 
 $issuedBeforeChange = m1req($base . '/calcforadvisors/get-calc-bridge-token.php', ['cookie' => $advisorCookie]);
-m1http(str_contains($issuedBeforeChange['location'], 'token='), 'bridge token issued before password change');
+m1http(preg_match('/name="token" value="([^"]+)"/', $issuedBeforeChange['body'], $issuedMatch) === 1, 'bridge token issued before password change');
+$issuedBeforeChangeToken = html_entity_decode($issuedMatch[1], ENT_QUOTES, 'UTF-8');
 $newAdvisorHash = password_hash('HttpAdvisor2', PASSWORD_DEFAULT);
 $bump = $db->prepare('UPDATE calcforadvisors_subscribers SET password_hash = ?, auth_session_version = auth_session_version + 1 WHERE id = ?');
 $bump->bind_param('si', $newAdvisorHash, $advisorId);
@@ -250,9 +253,8 @@ $staleAccount = m1req($base . '/calcforadvisors/account.php', ['cookie' => $advi
 m1http($staleAccount['status'] === 302 && str_contains($staleAccount['location'], 'login.php'), 'stale advisor session is rejected on the account page');
 
 $replayCookie = tempnam(sys_get_temp_dir(), 'rp');
-$replayUrl = preg_replace('#^https://ronbelisle\.com#', $base, $issuedBeforeChange['location']) ?? '';
-$replay = m1req($replayUrl, ['cookie' => $replayCookie]);
-m1http($replay['status'] === 302 && str_contains($replay['location'], 'bridge_invalid'), 'bridge token issued before a password change is rejected afterward');
+$replay = m1req($base . '/calcforadvisors-bridge.php', ['cookie' => $replayCookie, 'post' => http_build_query(['token' => $issuedBeforeChangeToken, 'redirect' => '/rmd-impact/'])]);
+m1http($replay['status'] === 302 && str_contains($replay['location'], 'bridge_invalid') && !str_contains($replay['location'], 'token='), 'bridge token issued before a password change is rejected afterward');
 $replayApi = m1req($base . '/api/load_scenarios.php?calculator_type=ss-gap', ['cookie' => $replayCookie]);
 m1http(str_contains($replayApi['body'], 'Not logged in'), 'rejected bridge redemption does not create a calculator session');
 

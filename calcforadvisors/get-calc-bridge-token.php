@@ -35,8 +35,11 @@ try {
     exit;
 }
 
-$ronbelisle = 'https://ronbelisle.com';
-$bridgeUrl = $ronbelisle . '/calcforadvisors-bridge.php?token=' . urlencode($token);
-
-header('Location: ' . $bridgeUrl);
+require_once CALCFORADVISORS_INCLUDES . '/account_token_link.php';
+require_once CALCFORADVISORS_INCLUDES . '/auth_origin.php';
+$ronbelisle = rb_consumer_site_origin();
+rb_account_token_autopost_page($ronbelisle . '/calcforadvisors-bridge.php', [
+    'token' => $token,
+    'redirect' => '/rmd-impact/',
+], 'Opening calculators');
 exit;

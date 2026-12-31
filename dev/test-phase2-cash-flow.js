@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const roth = require('../roth-conv/engine.js');
+const independentTax = require('./independent-federal-tax-2026');
 let checks = 0;
 function close(a,b,label,tolerance=1e-5) {checks++;assert(Number.isFinite(a)&&Math.abs(a-b)<=tolerance,`${label}: ${a} != ${b}`);}
 function test(name,fn) {fn();console.log('PASS '+name);}
@@ -29,18 +30,33 @@ function rothLedger(result) {
   close(scenario.finalTraditionalBalance,scenario.yearlyData.at(-1).traditionalBalance,'Roth endpoint');
  }
 }
-test('Roth $100k conversion: brokerage pays $13,170, no assets created',()=>{
- const r=rRow();close(r.federalTax,13170,'1240 + 4560 + 7370');close(r.taxableBalance,86830,'brokerage');
- close(r.traditionalBalance,100000,'traditional transfer');close(r.rothBalance,100000,'Roth transfer');close(r.taxFunding.taxable,13170,'funding');
+// Independent 2026 tax on the $100k conversion fixture (single, age 60, no other income):
+// standard deduction $16,100 (IRS Rev. Proc. 2025-32); taxable income $83,900;
+// tax = $1,240 + $4,560 + $7,370 = $13,170. See dev/independent-federal-tax-2026.js.
+const conversionTax = independentTax.federalTax({filingStatus:'single',ages:[60],ordinaryIncome:100000}).federalTax;
+test('Roth $100k conversion: brokerage pays independently computed tax, no assets created',()=>{
+ const r=rRow();close(conversionTax,13170,'independent 2026 conversion tax');
+ close(r.federalTax,conversionTax,'1240 + 4560 + 7370');close(r.taxableBalance,100000-conversionTax,'brokerage');
+ close(r.traditionalBalance,100000,'traditional transfer');close(r.rothBalance,100000,'Roth transfer');close(r.taxFunding.taxable,conversionTax,'funding');
 });
-test('Roth traditional tax funding includes tax on the tax withdrawal',()=>{
- const r=rRow({taxPaymentSource:'traditional'});const tax=13170/0.78;
- close(r.federalTax,tax,'22% bracket gross-up');close(r.traditionalWithdrawal,tax,'identified tax withdrawal');
- close(r.traditionalBalance,100000-tax,'traditional ending');close(r.rothBalance,100000,'Roth transfer');close(r.taxableBalance,100000,'brokerage untouched');
+test('Roth IRA withholding keeps conversion tax at the independently computed amount',()=>{
+ // Current product semantics (commit 30c8023, UI "Withhold From IRA (net conversion)",
+ // MODELING.md): the $100,000 conversion is the gross taxable distribution; tax is
+ // withheld from that amount and only the net enters Roth. Extra-withdrawal gross-up
+ // of conversionTax/0.78 = 16884.615... was the older funding assumption, not this one.
+ const r=rRow({taxPaymentSource:'traditional'});
+ close(r.federalTax,conversionTax,'withholding does not gross up the conversion');
+ close(r.conversionWithheld,conversionTax,'identified IRA withholding');
+ close(r.traditionalBalance,100000,'traditional after $100k gross conversion');
+ close(r.rothBalance,100000-conversionTax,'net Roth deposit');
+ close(r.taxableBalance,100000,'brokerage untouched');
 });
 test('Roth taxable gains also gross up taxes',()=>{
- // Conversion ordinary income fills the zero-gain band; brokerage sale taxed at 15%.
- const r=rRow({taxableCostBasis:0});close(r.taxesPaid,13170/0.85,'capital gains gross-up');
+ // Conversion ordinary taxable income $83,900 exceeds the 2026 single 0% LTCG ceiling
+ // of $49,450 (Rev. Proc. 2025-32 §4.03), so a $0-basis brokerage sale is taxed at 15%.
+ // Funding identity: taxesPaid = conversionTax / 0.85.
+ const r=rRow({taxableCostBasis:0});
+ close(r.taxesPaid,independentTax.brokerageGainGrossUp(conversionTax),'capital gains gross-up');
  close(r.taxFunding.taxable,r.taxesPaid,'brokerage source');
 });
 test('Roth exhausted brokerage uses identified fallback, never free tax',()=>{
@@ -169,14 +185,14 @@ test('Retirement rendered table, summary, chart and exports agree on depleted ca
  const input={...pBase,taxDeferredPct:0,balance:5000};const result=plan(input);ui.exercise(result,input);
  assert.equal(uiNodes.metricProjected.textContent,'$5,000');assert(uiNodes.fullTableBody.innerHTML.includes('$10,000.00 / $5,000.00'));
  close(uiCharts.planChart.data.datasets[0].data.at(-1),0,'Plan chart terminal');
- const rawLines=csv.trim().split('\n'); const lines=rawLines.slice(rawLines.findIndex(line=>line.startsWith('Age,Portfolio,'))).map(s=>s.split(','));
+ const rawLines=csv.trim().split('\n'); const lines=rawLines.slice(rawLines.findIndex(line=>line.startsWith('Year,Age,Portfolio,'))).map(s=>s.split(','));
  close(Number(lines[1][lines[0].indexOf('Funded Spending')]),5000,'Plan CSV funded');
  close(Number(lines[1][lines[0].indexOf('Spending Shortfall')]),5000,'Plan CSV shortfall');
  close(exports[0].projections[0].fundedSpending,5000,'Plan PDF funded');close(exports[0].projections[0].balanceEnd,0,'Plan PDF endpoint');
 });
 test('Roth table and chart report funded spending and matching account endpoints',()=>{
  const uiCharts={};const ui={console,window:null,location:{pathname:'/roth-conv/',origin:'http://local.test'},
- document:{getElementById(id){return {id};},addEventListener(){}},
+ document:{getElementById(id){return {id};},addEventListener(){},createElement(){const el={innerHTML:''};Object.defineProperty(el,'textContent',{set(v){el.innerHTML=String(v??'');}});return el;}},
  Chart:function(node,config){uiCharts[node.id]=config;this.destroy=()=>{};}};ui.window=ui;
  vm.runInNewContext(fs.readFileSync(path.join(root,'roth-conv/calculator.js'),'utf8'),ui);
  const result=roth.runRothAnalysis({...rBase,traditionalIRA:1000,taxableAccount:0,conversionAmount:0,targetAfterTaxSpending:10000});
