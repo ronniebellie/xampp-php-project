@@ -29,10 +29,9 @@ const server = http.createServer((req, res) => {
 
 (async () => {
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox']
-  });
+  const launch = { headless: true, args: ['--no-sandbox'] };
+  if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+  const browser = await chromium.launch(launch);
   const page = await browser.newPage();
   const requests = [];
   page.on('request', (req) => requests.push(req.method() + ' ' + req.url()));

@@ -20,3 +20,10 @@ journey.ronbelisle.com/dev/phase-4-calibration/plan-g.local.json
 
 # Local release archives and staging output.
 release-artifacts/
+
+# Node / Playwright development tooling
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

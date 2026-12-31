@@ -65,8 +65,12 @@ foreach ([
 expectA('helper builds phase_N_complete', strpos($js, "phase_' + phaseNumber + '_complete") !== false);
 
 expectA('js blocks email-like params', strpos($js, 'email|name|user|balance|spend|income|benefit|ssn|password') !== false);
-expectA('homepage hero promotion tracked', strpos($home, 'journey_promotion_click') !== false && strpos($home, 'homepage_hero') !== false);
-expectA('homepage nav promotion tracked', strpos($home, 'placement="navigation"') !== false || strpos($home, "data-rb-param-placement=\"navigation\"") !== false);
+// December 27 homepage: the Journey hero CTA is still tracked, under the existing
+// retirement_plan_start event with placement homepage_hero. The older
+// journey_promotion_click + navigation placement lived on a "Guided Retirement Plan"
+// nav link that the redesign replaced with an in-page "Your Retirement Journey" jump.
+expectA('homepage hero Journey start tracked', strpos($home, 'data-rb-event="retirement_plan_start"') !== false && strpos($home, 'data-rb-param-placement="homepage_hero"') !== false);
+expectA('homepage nav points at the Journey section', strpos($home, 'href="#retirement-plan"') !== false && strpos($home, 'Your Retirement Journey') !== false);
 expectA('free account start wired', strpos($continue, 'data-journey-analytics-free-account-start') !== false);
 expectA('premium success tracks trial start', strpos($success, 'journey_premium_trial_start') !== false);
 expectA('premium plan page has analytics', strpos($plan, 'includes/analytics.php') !== false);
