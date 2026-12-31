@@ -13,7 +13,8 @@ function rb_consumer_start_checkout(RbConsumerSubscriptionStore $store,int $user
         $user=$store->query('SELECT * FROM users WHERE id=?',[$userId])[0]??null;
         if(!$user)throw new RuntimeException('Account missing');
         $row=$store->subscriber($userId);
-        if(rb_consumer_evaluate($user,$row)['has_premium'])return rb_consumer_site_origin().'/account.php';
+        require_once __DIR__.'/complimentary_premium.php';
+        if(rb_consumer_evaluate($user,$row)['has_premium'] || rb_comp_has_access($store->connection(),$userId,RB_COMP_PRODUCT_CALCULATOR))return rb_consumer_site_origin().'/account.php';
         if($row===null) {
             if(!empty($user['stripe_subscription_id']))throw new RuntimeException('Legacy subscription requires reconciliation');
             $store->query('INSERT INTO consumer_subscriptions (id) VALUES (?)',[$userId]);

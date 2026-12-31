@@ -715,6 +715,7 @@ function journey_admin_nav_html(mysqli $conn, string $active = ''): string
         . $link('/admin/', 'Admin home', 'home')
         . $link('/admin/recent-signups.php', $trialsLabel, 'trials')
         . $link('/admin/journey-feedback.php', $feedbackLabel, 'feedback')
+        . $link('/admin/complimentary-premium.php', 'Complimentary Premium', 'complimentary')
         . $link('/account.php', 'My account', 'account')
         . '</nav>';
 }

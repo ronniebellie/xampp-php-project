@@ -84,6 +84,11 @@ $pageTitle = 'Administrator';
                     Consumer Accounts
                 </a>
             </li>
+            <li>
+                <a href="/admin/complimentary-premium.php">
+                    Complimentary Premium
+                </a>
+            </li>
         </ul>
     </div>
 </div>

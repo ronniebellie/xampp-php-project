@@ -78,6 +78,7 @@ if (!$user) {
 require_once __DIR__.'/includes/consumer_subscription.php';
 try{$consumerStatus=rb_consumer_status($conn,$user_id);}catch(Throwable $e){$consumerStatus=['has_premium'=>false,'state'=>'unavailable','billing_customer'=>null,'access_until'=>null];}
 $is_calculator_premium=$consumerStatus['has_premium'];
+$calculatorComplimentaryUntil=(($consumerStatus['state']??'')==='complimentary') ? (string)($consumerStatus['access_until']??'') : '';
 // Journey Premium — authoritative product entitlement (same as Journey chrome).
 $journeyStatus = rb_account_journey_status($conn, $user_id);
 $is_journey_premium = !empty($journeyStatus['hasAccess']);
@@ -295,7 +296,9 @@ $userName = isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User';
     <?php elseif ($is_calculator_premium): ?>
     <div class="premium-banner premium-active" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; padding: 20px; text-align: center; margin-bottom: 30px; border-radius: 8px;">
         <h3 style="margin: 0 0 10px 0; font-size: 24px;">✓ Calculator Premium active</h3>
-        <p style="margin: 0; opacity: 0.95;">You have full access to premium calculator features. Journey Premium is a separate product.</p>
+        <p style="margin: 0; opacity: 0.95;"><?php echo (($consumerStatus['state']??'')==='complimentary')
+            ? 'Your Calculator Premium access is complimentary. Journey Premium is a separate product.'
+            : 'You have full access to premium calculator features. Journey Premium is a separate product.'; ?></p>
     </div>
     <?php endif; ?>
 
@@ -376,9 +379,14 @@ $userName = isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User';
                 <div class="info-row">
                     <span class="info-label">Status:</span>
                     <span class="info-value">
-                        <span class="premium-badge">Active</span>
+                        <span class="premium-badge"><?php echo (($consumerStatus['state']??'')==='complimentary') ? 'Complimentary' : 'Active'; ?></span>
                     </span>
                 </div>
+                <?php if (($consumerStatus['state']??'')==='complimentary'): ?>
+                <p class="status-detail"><?php echo $calculatorComplimentaryUntil !== ''
+                    ? ('This Calculator Premium access is complimentary through ' . htmlspecialchars($calculatorComplimentaryUntil, ENT_QUOTES, 'UTF-8') . ' UTC.')
+                    : 'This Calculator Premium access is complimentary.'; ?></p>
+                <?php endif; ?>
                 <p style="color: #334155; margin-top: 15px;"><strong>You have full access to premium calculator features:</strong></p>
                 <ul style="color: #475569; line-height: 1.8; margin: 10px 0 20px 0;">
                     <li><strong>Save and compare unlimited scenarios</strong> — Store your calculator inputs and results, recall them later, and compare two scenarios side by side.</li>
@@ -391,6 +399,10 @@ $userName = isset($_SESSION['user_name']) ? $_SESSION['user_name'] : 'User';
                 <p style="margin-top: 15px;">
                     <form method="post" action="/billing_portal.php"><?php echo rb_csrf_field();?><button class="btn" type="submit">Manage Calculator Premium subscription</button></form>
                     <span style="font-size: 13px; color: #64748b; margin-left: 8px;">Cancel, update payment method, or view invoices</span>
+                </p>
+                <?php elseif (($consumerStatus['state']??'')==='complimentary'): ?>
+                <p style="margin-top: 15px; padding: 14px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
+                    <strong>This Calculator Premium access is complimentary.</strong> No Stripe subscription was created for this grant.
                 </p>
                 <?php else: ?>
                 <p style="margin-top: 15px; padding: 14px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
