@@ -9,6 +9,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
+const { adminSql, createDisposableUser, dropDisposableUser } = require('./mysql-admin');
 
 const root = path.resolve(__dirname, '..');
 const phpPort = Number(process.env.RB_ROTH_PHP_PORT || 18766);
@@ -16,14 +17,6 @@ const proxyPort = Number(process.env.RB_ROTH_PAGE_PORT || 18765);
 const driverPort = Number(process.env.RB_SAFARI_DRIVER_PORT || 18767);
 const base = 'http://127.0.0.1:' + proxyPort;
 const phpBin = process.env.PHP_BIN || 'php';
-
-function adminSql(sql) {
-  if (process.env.RB_MYSQL_ADMIN) {
-    execFileSync(process.env.RB_MYSQL_ADMIN, ['-e', sql], { stdio: 'pipe', shell: true });
-    return;
-  }
-  execFileSync('sudo', ['mysql', '--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
-}
 
 function phpHash(password) {
   return execFileSync(phpBin, ['-r', 'echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT);'], {
@@ -199,12 +192,7 @@ function assertNoVaultLeak(requests, secrets) {
 
   try {
     adminSql('CREATE DATABASE `' + dbName + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-    adminSql("CREATE USER '" + dbUser + "'@'127.0.0.1' IDENTIFIED BY '" + dbPass + "'");
-    adminSql("CREATE USER '" + dbUser + "'@'localhost' IDENTIFIED BY '" + dbPass + "'");
-    adminSql("CREATE USER '" + dbUser + "'@'%' IDENTIFIED BY '" + dbPass + "'");
-    adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'127.0.0.1'");
-    adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'localhost'");
-    adminSql("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `" + dbName + "`.* TO '" + dbUser + "'@'%'");
+    createDisposableUser(dbUser, dbPass, dbName, 'SELECT, INSERT, UPDATE, DELETE, CREATE');
     fs.writeFileSync(configPath, "<?php\nreturn ['db' => ['host' => '127.0.0.1', 'name' => '" + dbName + "', 'user' => '" + dbUser + "', 'pass' => '" + dbPass + "']];\n", { mode: 0o600 });
     const mysqlBin = process.env.MYSQL_BIN || 'mysql';
     const mysqlEnv = Object.assign({}, process.env, { MYSQL_PWD: dbPass });
@@ -409,9 +397,7 @@ function assertNoVaultLeak(requests, secrets) {
     if (proxy) proxy.close();
     if (php) php.kill('SIGTERM');
     try { adminSql('DROP DATABASE IF EXISTS `' + dbName + '`'); } catch (_) {}
-    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'127.0.0.1'"); } catch (_) {}
-    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'localhost'"); } catch (_) {}
-    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'%'"); } catch (_) {}
+    try { dropDisposableUser(dbUser); } catch (_) {}
     fs.rmSync(work, { recursive: true, force: true });
   }
 })().catch((err) => {
