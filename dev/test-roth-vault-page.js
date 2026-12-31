@@ -7,15 +7,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { adminSql, createDisposableUser, dropDisposableUser } = require('./mysql-admin');
 
 const root = path.resolve(__dirname, '..');
 const port = Number(process.env.RB_ROTH_PAGE_PORT || 18765);
 const browserName = process.env.RB_ROTH_BROWSER || 'chrome';
 const base = 'http://127.0.0.1:' + port;
-
-function adminSql(sql) {
-  execFileSync('sudo', ['mysql', '--protocol=socket', '--batch', '--skip-column-names', '-e', sql], { stdio: 'pipe' });
-}
 
 function phpHash(password) {
   return execFileSync('php', ['-r', 'echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT);'], {
@@ -93,10 +90,9 @@ async function launchBrowser() {
   if (browserName === 'safari') {
     throw new Error('Use Safari on macOS through the Safari page driver, not Playwright WebKit.');
   }
-  return chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox']
-  });
+  const launch = { headless: true, args: ['--no-sandbox'] };
+  if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+  return chromium.launch(launch);
 }
 
 (async () => {
@@ -122,10 +118,7 @@ async function launchBrowser() {
 
   try {
     adminSql('CREATE DATABASE `' + dbName + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-    adminSql("CREATE USER '" + dbUser + "'@'127.0.0.1' IDENTIFIED BY '" + dbPass + "'");
-    adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'127.0.0.1'");
-    adminSql("CREATE USER '" + dbUser + "'@'localhost' IDENTIFIED BY '" + dbPass + "'");
-    adminSql('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON `' + dbName + '`.* TO \'' + dbUser + "'@'localhost'");
+    createDisposableUser(dbUser, dbPass, dbName, 'SELECT, INSERT, UPDATE, DELETE, CREATE');
     fs.writeFileSync(configPath, "<?php\nreturn ['db' => ['host' => '127.0.0.1', 'name' => '" + dbName + "', 'user' => '" + dbUser + "', 'pass' => '" + dbPass + "']];\n", { mode: 0o600 });
 
     const usersSql = "CREATE TABLE users (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, full_name VARCHAR(255) NULL, subscription_status VARCHAR(32) NOT NULL DEFAULT 'free', subscription_end_date DATETIME NULL, stripe_subscription_id VARCHAR(255) NULL, last_login DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, auth_session_version INT UNSIGNED NOT NULL DEFAULT 1) ENGINE=InnoDB";
@@ -331,8 +324,7 @@ async function launchBrowser() {
     if (browser) await browser.close();
     if (server) server.kill('SIGTERM');
     try { adminSql('DROP DATABASE IF EXISTS `' + dbName + '`'); } catch (_) {}
-    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'127.0.0.1'"); } catch (_) {}
-    try { adminSql("DROP USER IF EXISTS '" + dbUser + "'@'localhost'"); } catch (_) {}
+    try { dropDisposableUser(dbUser); } catch (_) {}
     fs.rmSync(work, { recursive: true, force: true });
   }
 })().catch((err) => {

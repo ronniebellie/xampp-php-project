@@ -72,7 +72,12 @@ release_tree="$build_root/release"
 mkdir -p "$source_tree" "$release_tree"
 
 git archive --format=tar "$source_ref" | tar -xf - -C "$source_tree"
-rsync -a --exclude-from="$repo_root/.deployignore" "$source_tree/" "$release_tree/"
+rsync -a --exclude-from="$repo_root/.deployignore" \
+  --exclude '/package.json' \
+  --exclude '/package-lock.json' \
+  --exclude 'node_modules/' \
+  --exclude '.github/' \
+  "$source_tree/" "$release_tree/"
 
 # Composer files are used only while resolving the locked dependencies. They
 # are removed from the public artifact after installation.
@@ -106,7 +111,8 @@ forbidden="$build_root/forbidden.txt"
 for protected_path in \
   '.git' 'dev' 'docs' 'sql' 'Do-not-upload-to-server' 'server' 'scripts' \
   'journey.ronbelisle.com/dev' 'journey.ronbelisle.com/docs' \
-  'db_config.php' 'deploy.sh' 'composer.json' 'composer.lock'
+  'db_config.php' 'deploy.sh' 'composer.json' 'composer.lock' \
+  'package.json' 'package-lock.json' 'node_modules' '.github'
 do
   if [ -e "$release_tree/$protected_path" ]; then
     echo "$release_tree/$protected_path" >> "$forbidden"
